@@ -1,0 +1,725 @@
+# DrumLink Development Plan
+
+## 1. Goal
+
+Build DrumLink as a drummer-focused community and matching platform.
+
+The first target is not the full product. The first target is a small verified
+vertical slice:
+
+1. Monorepo structure
+2. Backend multi-module structure
+3. Spring Boot application in `drumlink-api`
+4. PostgreSQL Docker Compose setup
+5. `GET /api/health`
+6. React frontend page that calls `/api/health`
+7. Basic README instructions
+
+After this slice is working, continue with authentication, drummer profiles,
+posts, search, matching, and deployment.
+
+## 2. Current Repository State
+
+The repository currently has a single Gradle/Spring Boot project at the root.
+
+Current notable files:
+
+```text
+drumlink/
+├── AGENTS.md
+├── PROJECT_BRIEF.md
+├── build.gradle
+├── settings.gradle
+├── compose.yaml
+├── gradlew
+├── gradle/
+└── src/
+```
+
+The target architecture is a monorepo:
+
+```text
+drumlink/
+├── backend/
+├── frontend/
+├── nginx/
+├── docker-compose.yml
+├── AGENTS.md
+├── PROJECT_BRIEF.md
+├── DEVELOPMENT_PLAN.md
+└── README.md
+```
+
+## 3. Product Scope
+
+### MVP Features
+
+The MVP includes:
+
+* User signup and login
+* Basic user/admin authorization
+* Drummer profile create, update, read, and search
+* Performance promotion posts
+* Drummer self-PR posts
+* Band drummer recruitment posts
+* Comments
+* Search and filters
+* Rule-based drummer matching for recruitment posts
+* React frontend calling backend APIs through `/api`
+* PostgreSQL through Docker Compose
+* Nginx reverse proxy configuration for deployment
+
+### Non-MVP Features
+
+Do not implement these unless explicitly requested:
+
+* Real-time chat
+* Notifications
+* Payment
+* Complex image upload pipeline
+* AI recommendation
+* Vector search
+* Elasticsearch
+* Redis
+* Kafka
+* Kubernetes
+* AWS RDS
+* AWS Load Balancer
+* NAT Gateway
+* Admin dashboard
+* Mobile app
+
+## 4. Role Policy
+
+For the initial MVP, `UserRole` has only two values:
+
+```text
+USER
+ADMIN
+```
+
+`UserRole` is only for authorization level.
+
+Drummer status is determined by whether the user has a `DrummerProfile`.
+Band or recruiter status is determined by whether the user has created a
+`RecruitPost`, or later by a dedicated `BandProfile` if that feature is added.
+
+Do not add these values to `UserRole`:
+
+```text
+DRUMMER
+BAND
+GENERAL
+```
+
+## 5. Backend Architecture
+
+The backend should be a Java 21, Spring Boot 3.5.x, Gradle multi-module project.
+
+Target structure:
+
+```text
+backend/
+├── settings.gradle
+├── build.gradle
+├── gradlew
+├── gradlew.bat
+├── gradle/
+├── drumlink-api/
+├── drumlink-domain/
+├── drumlink-infra/
+└── drumlink-common/
+```
+
+### Module Responsibilities
+
+`drumlink-api`:
+
+* Spring Boot executable application
+* Controllers
+* Application services
+* Request and response DTOs
+* Security configuration
+* Global exception handler
+* API response handling
+
+`drumlink-domain`:
+
+* Entities
+* Enums
+* Domain methods
+* Repository interfaces
+* Matching score calculation logic
+
+`drumlink-infra`:
+
+* Spring Data JPA repositories
+* Repository adapter implementations
+* Database persistence implementation
+* Infrastructure configuration
+
+`drumlink-common`:
+
+* Common exceptions
+* Error codes
+* Common API response model
+* Page response model
+* Base time entity
+* Shared utilities
+
+### Dependency Direction
+
+Allowed:
+
+```text
+drumlink-api
+ ├── drumlink-domain
+ ├── drumlink-infra
+ └── drumlink-common
+
+drumlink-infra
+ ├── drumlink-domain
+ └── drumlink-common
+
+drumlink-domain
+ └── drumlink-common
+
+drumlink-common
+ └── no dependency
+```
+
+Avoid:
+
+```text
+drumlink-domain -> drumlink-api
+drumlink-domain -> drumlink-infra
+drumlink-common -> drumlink-domain
+drumlink-infra -> drumlink-api
+```
+
+## 6. API Direction
+
+All backend APIs must start with `/api`.
+
+Initial APIs:
+
+```http
+GET /api/health
+```
+
+MVP APIs:
+
+```http
+POST /api/auth/signup
+POST /api/auth/login
+POST /api/auth/logout
+
+POST /api/profiles/me
+PUT /api/profiles/me
+GET /api/profiles/me
+GET /api/profiles/{profileId}
+GET /api/profiles/search
+
+POST /api/posts
+GET /api/posts
+GET /api/posts/{postId}
+PUT /api/posts/{postId}
+DELETE /api/posts/{postId}
+
+GET /api/recruits/{recruitPostId}/matches
+
+POST /api/posts/{postId}/comments
+GET /api/posts/{postId}/comments
+DELETE /api/comments/{commentId}
+```
+
+## 7. Frontend Architecture
+
+The frontend should be a React, Vite, TypeScript application.
+
+Target structure:
+
+```text
+frontend/
+├── package.json
+├── vite.config.ts
+├── tsconfig.json
+├── Dockerfile
+└── src/
+```
+
+Initial frontend goal:
+
+* Render a simple home page
+* Call `GET /api/health`
+* Display backend health result
+* Use Vite proxy to forward `/api` requests to `localhost:8080`
+
+Frontend API calls should use relative paths:
+
+```ts
+fetch('/api/health')
+```
+
+Do not hard-code backend host URLs in application code.
+
+## 8. Database Direction
+
+Use PostgreSQL with JPA.
+
+Recommended tables:
+
+* `users`
+* `drummer_profiles`
+* `posts`
+* `performance_posts`
+* `recruit_posts`
+* `comments`
+
+Use:
+
+* `created_at` and `updated_at` consistently
+* Enum values stored as strings
+* Explicit indexes for frequently filtered columns
+* One consistent ID strategy
+
+Recommended indexes:
+
+* `posts(category)`
+* `posts(region)`
+* `posts(created_at)`
+* `drummer_profiles(region)`
+* `recruit_posts(recruitment_status)`
+
+## 9. Matching Rule
+
+The MVP matching feature is rule-based.
+
+Initial scoring:
+
+```text
+Region match: +30
+Genre match: +30
+Available day match: +20
+Career condition satisfied: +20
+```
+
+Return results sorted by score descending.
+
+Each result should include:
+
+* Profile id
+* Nickname
+* Region
+* Genres
+* Career years
+* Matching score
+* Matching reasons
+
+The matching score calculation belongs in `drumlink-domain`.
+
+## 10. Development Phases
+
+### Phase 1: Repository Structure
+
+Goal: Convert the current root Spring Boot project into the target monorepo.
+
+Tasks:
+
+* Create `backend/`
+* Move Gradle wrapper and backend Gradle files under `backend/`
+* Create backend modules:
+  * `drumlink-api`
+  * `drumlink-domain`
+  * `drumlink-infra`
+  * `drumlink-common`
+* Configure Gradle multi-module build
+* Ensure only `drumlink-api` creates an executable `bootJar`
+* Keep one Git repository at the project root
+
+Expected verification:
+
+```bash
+cd backend
+./gradlew projects
+./gradlew clean build
+```
+
+Suggested commit:
+
+```text
+feat: add backend multi-module structure
+```
+
+### Phase 2: Health Check Backend
+
+Goal: Run the Spring Boot API module and expose a basic health endpoint.
+
+Tasks:
+
+* Add `DrumlinkApiApplication`
+* Add `HealthController`
+* Expose `GET /api/health`
+* Return a small JSON response
+* Add a minimal controller test if practical
+
+Expected verification:
+
+```bash
+cd backend
+./gradlew :drumlink-api:bootRun
+curl http://localhost:8080/api/health
+```
+
+Suggested commit:
+
+```text
+feat: add health check api
+```
+
+### Phase 3: PostgreSQL Local Setup
+
+Goal: Run PostgreSQL locally through Docker Compose and connect the backend.
+
+Tasks:
+
+* Create or update root `docker-compose.yml`
+* Configure PostgreSQL service
+* Add backend datasource settings
+* Keep memory settings conservative
+* Verify backend starts with PostgreSQL available
+
+Expected verification:
+
+```bash
+docker compose up -d
+cd backend
+./gradlew :drumlink-api:bootRun
+```
+
+Suggested commit:
+
+```text
+chore: add postgres docker compose setup
+```
+
+### Phase 4: Frontend Bootstrap
+
+Goal: Create the React frontend and call the backend health endpoint.
+
+Tasks:
+
+* Create Vite React TypeScript app in `frontend/`
+* Configure Vite proxy for `/api`
+* Build a simple home page
+* Call `GET /api/health`
+* Display loading, success, and error states
+
+Expected verification:
+
+```bash
+cd frontend
+npm install
+npm run dev
+npm run build
+```
+
+Suggested commit:
+
+```text
+feat: add frontend health check page
+```
+
+### Phase 5: Common Backend Foundation
+
+Goal: Add shared backend primitives before feature implementation.
+
+Tasks:
+
+* Add common API response model
+* Add common error code model
+* Add global exception handling
+* Add `BaseTimeEntity`
+* Add validation dependency usage
+* Add basic security configuration
+
+Expected verification:
+
+```bash
+cd backend
+./gradlew clean build
+```
+
+Suggested commit:
+
+```text
+chore: add backend common foundation
+```
+
+### Phase 6: Domain Model Foundation
+
+Goal: Add core domain entities and enums.
+
+Tasks:
+
+* Add `User`
+* Add `UserRole` with only `USER` and `ADMIN`
+* Add `DrummerProfile`
+* Add `Post`
+* Add `PerformancePost`
+* Add `RecruitPost`
+* Add `Comment`
+* Add repository interfaces in `drumlink-domain`
+* Add JPA persistence adapters in `drumlink-infra`
+
+Expected verification:
+
+```bash
+cd backend
+./gradlew clean build
+```
+
+Suggested commit:
+
+```text
+feat: add core domain model
+```
+
+### Phase 7: Authentication
+
+Goal: Implement signup and login.
+
+Tasks:
+
+* Add signup API
+* Add login API
+* Hash passwords with BCrypt
+* Choose one auth strategy and keep it consistent
+* For MVP, JWT is acceptable
+* Add authenticated user lookup
+* Protect write APIs
+
+Expected verification:
+
+```bash
+curl -X POST http://localhost:8080/api/auth/signup
+curl -X POST http://localhost:8080/api/auth/login
+```
+
+Suggested commit:
+
+```text
+feat: add user signup and login
+```
+
+### Phase 8: Drummer Profile
+
+Goal: Let users create and manage public drummer profiles.
+
+Tasks:
+
+* Create profile
+* Update own profile
+* Read own profile
+* Read public profile by id
+* Search public profiles
+* Filter by region, genre, and career
+
+Expected verification:
+
+```bash
+GET /api/profiles/me
+GET /api/profiles/search
+```
+
+Suggested commit:
+
+```text
+feat: add drummer profile api
+```
+
+### Phase 9: Posts and Comments
+
+Goal: Implement board functionality for MVP categories.
+
+Tasks:
+
+* Create common post API
+* Support categories:
+  * `PERFORMANCE`
+  * `DRUMMER_PR`
+  * `RECRUIT`
+* Add performance post fields
+* Add recruit post fields
+* Add post list and detail APIs
+* Add post update and delete with owner/admin authorization
+* Add comments
+
+Expected verification:
+
+```bash
+GET /api/posts
+GET /api/posts/{postId}
+GET /api/posts/{postId}/comments
+```
+
+Suggested commit:
+
+```text
+feat: add posts and comments
+```
+
+### Phase 10: Search and Matching
+
+Goal: Implement the main differentiator of DrumLink.
+
+Tasks:
+
+* Add profile filters
+* Add post filters
+* Add recruitment status filter
+* Add `MatchingScoreCalculator` in `drumlink-domain`
+* Add matching reasons
+* Add `GET /api/recruits/{recruitPostId}/matches`
+* Add unit tests for matching score logic
+
+Expected verification:
+
+```bash
+GET /api/recruits/{recruitPostId}/matches
+```
+
+Suggested commit:
+
+```text
+feat: add drummer matching score
+```
+
+### Phase 11: Frontend MVP Screens
+
+Goal: Build usable screens for the main MVP workflows.
+
+Tasks:
+
+* Home page
+* Signup page
+* Login page
+* Drummer profile create/edit page
+* Drummer profile detail page
+* Post list page
+* Post detail page
+* Post create/edit page
+* Recruitment match result page
+
+Expected verification:
+
+```bash
+cd frontend
+npm run build
+```
+
+Suggested commit:
+
+```text
+feat: add frontend mvp screens
+```
+
+### Phase 12: Nginx and Production Compose
+
+Goal: Prepare single-EC2 deployment.
+
+Tasks:
+
+* Add Nginx config
+* Serve React static build through Nginx
+* Proxy `/api/*` to Spring Boot
+* Add backend Dockerfile
+* Add frontend Dockerfile if needed for build stage
+* Add production-oriented Docker Compose
+* Add JVM memory options
+
+Expected verification:
+
+```bash
+docker compose up -d --build
+docker compose logs -f
+```
+
+Suggested commit:
+
+```text
+chore: add nginx reverse proxy
+```
+
+### Phase 13: README and Final Verification
+
+Goal: Make the project runnable and reviewable as a portfolio project.
+
+Tasks:
+
+* Add setup instructions
+* Add local development instructions
+* Add Docker Compose instructions
+* Add API summary
+* Add architecture summary
+* Add deployment notes
+* Run backend build
+* Run backend tests
+* Run frontend build
+* Run Docker Compose
+
+Expected verification:
+
+```bash
+cd backend
+./gradlew clean build
+
+cd ../frontend
+npm run build
+
+cd ..
+docker compose up -d --build
+```
+
+Suggested commit:
+
+```text
+docs: add setup and run instructions
+```
+
+## 11. Completion Criteria
+
+The MVP is complete when:
+
+1. A user can sign up and log in.
+2. A user can create and update a drummer profile.
+3. Users can create and view performance, PR, and recruitment posts.
+4. Users can search and filter profiles and posts.
+5. A recruitment post can return recommended drummer profiles with scores.
+6. The frontend calls backend APIs through `/api`.
+7. The app runs with PostgreSQL using Docker Compose.
+8. Nginx reverse proxy configuration exists for deployment.
+9. Basic README setup and run instructions exist.
+10. Backend build and tests pass.
+11. Frontend build passes.
+
+## 12. Working Rules
+
+Follow these rules during implementation:
+
+* Keep the first implementation simple and working.
+* Prefer readable code over over-engineering.
+* Use DTOs for API request and response.
+* Do not expose JPA entities directly in API responses.
+* Add validation annotations to request DTOs.
+* Use transaction boundaries in service classes.
+* Keep controllers thin.
+* Put matching score logic in the domain module.
+* Use a consistent API response format.
+* Add global exception handling.
+* Passwords must be hashed with BCrypt.
+* Only the owner or admin can update or delete protected resources.
+* Public read APIs can be open.
+* Add meaningful tests for service logic and matching logic.
+* Avoid premature optimization.
+
