@@ -2,6 +2,7 @@ package com.drumlink.api.global.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -35,6 +36,9 @@ public class SecurityConfig {
                 .requestCache(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/health").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/profiles/search").permitAll()
+                        .requestMatchers(request -> isPublicProfileDetailRequest(request.getMethod(), request.getRequestURI()))
+                        .permitAll()
                         .requestMatchers("/oauth2/**", "/login/oauth2/**").permitAll()
                         .anyRequest().authenticated())
                 .oauth2Login(oauth2 -> oauth2
@@ -53,5 +57,9 @@ public class SecurityConfig {
     @Bean
     public AuthenticationEntryPoint apiAuthenticationEntryPoint() {
         return new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED);
+    }
+
+    private boolean isPublicProfileDetailRequest(String method, String requestUri) {
+        return HttpMethod.GET.matches(method) && requestUri.matches("/api/profiles/\\d+");
     }
 }

@@ -7,6 +7,7 @@ import org.springframework.stereotype.Repository;
 
 import com.drumlink.domain.profile.DrummerProfile;
 import com.drumlink.domain.profile.DrummerProfileRepository;
+import com.drumlink.domain.profile.Genre;
 
 @Repository
 public class DrummerProfileRepositoryAdapter implements DrummerProfileRepository {
@@ -35,5 +36,10 @@ public class DrummerProfileRepositoryAdapter implements DrummerProfileRepository
     @Override
     public List<DrummerProfile> findPublicProfiles() {
         return drummerProfileJpaRepository.findPublicProfiles();
+    }
+
+    @Override
+    public List<DrummerProfile> searchPublicProfiles(String region, Genre genre, Integer minCareerYears) {
+        return drummerProfileJpaRepository.searchPublicProfiles(region, genre, minCareerYears);
     }
 }

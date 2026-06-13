@@ -12,4 +12,6 @@ public interface DrummerProfileRepository {
     Optional<DrummerProfile> findByUserId(Long userId);
 
     List<DrummerProfile> findPublicProfiles();
+
+    List<DrummerProfile> searchPublicProfiles(String region, Genre genre, Integer minCareerYears);
 }

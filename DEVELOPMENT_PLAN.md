@@ -200,6 +200,20 @@ Next phase:
 
 * Continue Phase 7 by verifying Kakao OAuth2 login with real Kakao developer console values.
 
+Completed:
+
+* Drummer profile API implementation started
+* Added authenticated profile create, update, and my-profile read endpoints
+* Added public profile detail and public profile search endpoints
+* Public profile search supports region, genre, and minimum career year filters
+* Private profile detail is visible only to the owner or ADMIN
+* Local JPA DDL mode changed to environment-driven `SPRING_JPA_HIBERNATE_DDL_AUTO`, defaulting to `update` for MVP development
+
+Next phase:
+
+* Add tests for profile service authorization and duplicate-profile behavior
+* Verify profile APIs manually after Kakao login or with a test authenticated principal
+
 ## 2. Current Repository State
 
 The repository currently has a single Gradle/Spring Boot project at the root.
