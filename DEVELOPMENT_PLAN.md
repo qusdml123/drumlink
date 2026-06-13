@@ -18,6 +18,48 @@ vertical slice:
 After this slice is working, continue with authentication, drummer profiles,
 posts, search, matching, and deployment.
 
+## Progress Log
+
+### 2026-06-13
+
+Completed:
+
+* Phase 1 repository structure started and backend moved under `backend/`
+* Backend Gradle multi-module structure created
+* Modules added:
+  * `drumlink-api`
+  * `drumlink-domain`
+  * `drumlink-infra`
+  * `drumlink-common`
+* `drumlink-api` Spring Boot application added
+* `GET /api/health` added
+* Minimal security configuration added to allow `/api/health`
+* PostgreSQL Docker Compose setup added
+* Backend datasource configuration added
+
+Verified:
+
+```bash
+cd backend
+./gradlew projects
+./gradlew clean build
+docker compose up -d postgres
+./gradlew :drumlink-api:bootRun
+curl http://localhost:8080/api/health
+```
+
+Observed health response:
+
+```json
+{
+  "status": "UP"
+}
+```
+
+Next phase:
+
+* Phase 4: Frontend Bootstrap
+
 ## 2. Current Repository State
 
 The repository currently has a single Gradle/Spring Boot project at the root.
@@ -722,4 +764,3 @@ Follow these rules during implementation:
 * Public read APIs can be open.
 * Add meaningful tests for service logic and matching logic.
 * Avoid premature optimization.
-

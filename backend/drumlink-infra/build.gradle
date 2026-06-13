@@ -1,0 +1,7 @@
+dependencies {
+    implementation project(':drumlink-domain')
+    implementation project(':drumlink-common')
+
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    runtimeOnly 'org.postgresql:postgresql'
+}

@@ -1,0 +1,6 @@
+rootProject.name = 'drumlink-backend'
+
+include 'drumlink-api'
+include 'drumlink-domain'
+include 'drumlink-infra'
+include 'drumlink-common'
