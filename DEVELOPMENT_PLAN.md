@@ -171,6 +171,35 @@ Next phase:
 
 * Phase 7: Kakao Social Login
 
+### 2026-06-14
+
+Planning update:
+
+* Authentication direction changed from plain OAuth2 session auth to Kakao OAuth2 login with application JWTs.
+* JWTs should be delivered through `HttpOnly` cookies.
+* Production cookies should use `Secure`; local development can set `JWT_COOKIE_SECURE=false`.
+* Real Kakao OAuth and JWT secrets must not be committed to GitHub.
+* Public `application.properties` should reference environment variables only.
+* Local and server secrets should live in `.env`; `.env.example` should document required keys.
+* The first implementation should keep the auth flow simple:
+  * User starts at `/oauth2/authorization/kakao`
+  * Spring Security handles `/login/oauth2/code/kakao`
+  * Backend creates or updates the local `User`
+  * Backend issues access and refresh JWT cookies
+  * Frontend calls `/api/auth/me` through relative `/api`
+
+Completed:
+
+* `.env` added for local-only values
+* `.env.example` added for public configuration documentation
+* `.env` and `.env.*` added to `.gitignore`
+* Kakao OAuth2 client properties changed to environment-variable based configuration
+* JWT cookie properties added to environment-variable based configuration
+
+Next phase:
+
+* Continue Phase 7 by verifying Kakao OAuth2 login with real Kakao developer console values.
+
 ## 2. Current Repository State
 
 The repository currently has a single Gradle/Spring Boot project at the root.
