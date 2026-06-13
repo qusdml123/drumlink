@@ -56,9 +56,36 @@ Observed health response:
 }
 ```
 
+Completed:
+
+* Phase 4 frontend bootstrap completed
+* Vite React TypeScript app added under `frontend/`
+* Vite proxy configured for `/api` to `http://localhost:8080`
+* Home screen added with backend health check state
+* Frontend dependencies installed
+* Frontend production build verified
+
+Verified:
+
+```bash
+cd frontend
+npm install
+npm run build
+npm run dev -- --host 0.0.0.0
+curl http://localhost:5173/api/health
+```
+
+Observed Vite proxy response:
+
+```json
+{
+  "status": "UP"
+}
+```
+
 Next phase:
 
-* Phase 4: Frontend Bootstrap
+* Phase 5: Common Backend Foundation
 
 ## 2. Current Repository State
 
