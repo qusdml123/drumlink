@@ -87,6 +87,48 @@ Next phase:
 
 * Phase 5: Common Backend Foundation
 
+Completed:
+
+* Phase 5 common backend foundation completed
+* Common API response model added
+* Common page response model added
+* Common error code and error response model added
+* `BusinessException` added
+* `BaseTimeEntity` added
+* JPA auditing configuration added
+* Global exception handler added
+* Health API changed to the common `ApiResponse` format
+* Frontend health parser updated for the common response format
+
+Verified:
+
+```bash
+cd backend
+./gradlew clean build
+
+cd ../frontend
+npm run build
+
+curl http://localhost:8080/api/health
+curl http://localhost:5173/api/health
+```
+
+Observed common health response:
+
+```json
+{
+  "success": true,
+  "data": {
+    "status": "UP"
+  },
+  "error": null
+}
+```
+
+Next phase:
+
+* Phase 6: Domain Model Foundation
+
 ## 2. Current Repository State
 
 The repository currently has a single Gradle/Spring Boot project at the root.

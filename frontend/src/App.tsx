@@ -17,14 +17,19 @@ async function fetchHealth(): Promise<HealthState> {
     }
 
     const data = (await response.json()) as {
+      data?: {
+        status?: string;
+        timestamp?: string;
+      };
       status?: string;
       timestamp?: string;
     };
+    const healthData = data.data ?? data;
 
     return {
       status: 'success',
-      backendStatus: data.status ?? 'UNKNOWN',
-      timestamp: data.timestamp ?? '',
+      backendStatus: healthData.status ?? 'UNKNOWN',
+      timestamp: healthData.timestamp ?? '',
     };
   } catch (error) {
     return {

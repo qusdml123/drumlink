@@ -24,6 +24,7 @@ class HealthControllerTest {
     void healthReturnsUp() throws Exception {
         mockMvc.perform(get("/api/health"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status", is("UP")));
+                .andExpect(jsonPath("$.success", is(true)))
+                .andExpect(jsonPath("$.data.status", is("UP")));
     }
 }
