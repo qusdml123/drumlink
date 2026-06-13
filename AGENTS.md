@@ -393,8 +393,8 @@ com.drumlink.common
 
 Implement:
 
-* Sign up
-* Login
+* Kakao social login
+* Automatic account creation on first Kakao login
 * Basic authentication
 * Basic user/admin authorization role
 
@@ -411,11 +411,16 @@ Band or recruiter status is determined by whether the user has created a
 
 Do not add `DRUMMER`, `BAND`, or `GENERAL` to `UserRole`.
 
+Kakao OAuth2 is the only login method in the MVP. Create or update the local
+`User` after successful Kakao login. Do not implement local email/password
+signup or login in the MVP.
+
 Fields:
 
 * id
 * email
-* password
+* provider
+* providerId
 * nickname
 * role
 * createdAt
@@ -545,9 +550,13 @@ Backend API paths should start with `/api`.
 
 ### Auth
 
-* POST `/api/auth/signup`
-* POST `/api/auth/login`
+* GET `/oauth2/authorization/kakao`
+* GET `/login/oauth2/code/kakao`
+* GET `/api/auth/me`
 * POST `/api/auth/logout`
+
+The OAuth2 authorization and callback paths are Spring Security endpoints.
+Application-owned auth APIs should still use `/api`.
 
 ### Health
 
@@ -734,13 +743,14 @@ Recommended indexes:
 
 ## Security Rules
 
-* Passwords must be hashed with BCrypt.
-* Never store plain text passwords.
+* Use Kakao OAuth2 login for the MVP.
+* Do not implement local password signup/login in the MVP.
+* Do not store user passwords for Kakao accounts.
+* Create or update the local `User` record from Kakao provider data.
 * Protect profile modification and post modification endpoints.
 * Only the owner or admin can update/delete their own content.
 * Public read APIs can be open.
-* Authentication can use JWT or session, but choose one and keep it consistent.
-* For a portfolio API-first backend, JWT is acceptable.
+* Authentication can use OAuth2 session or an application token after Kakao callback, but choose one and keep it consistent.
 
 ## Testing and Verification
 
@@ -783,7 +793,7 @@ Suggested commit messages:
 
 * feat: add backend multi-module structure
 * feat: add health check api
-* feat: add user signup
+* feat: add kakao login
 * feat: add drummer profile
 * feat: add recruitment post
 * feat: add drummer matching score
@@ -796,7 +806,7 @@ Suggested commit messages:
 
 The MVP is considered complete when:
 
-1. A user can sign up and log in.
+1. A user can log in with Kakao.
 2. A drummer can create and update a profile.
 3. Users can create and view performance, PR, and recruitment posts.
 4. Users can search/filter profiles and posts.

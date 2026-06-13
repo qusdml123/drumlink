@@ -69,8 +69,8 @@ The matching feature should become the core differentiator.
 
 ### User Account
 
-* Sign up
-* Login
+* Kakao social login
+* Automatic account creation on first Kakao login
 * Basic member information
 * Basic account role for user/admin authorization
 
@@ -86,6 +86,10 @@ Band or recruiter status is determined by whether the user has created a
 `RecruitPost`, or later by a dedicated `BandProfile` if that feature is added.
 
 Do not model drummer, band, or general user type as `UserRole` values.
+
+Kakao OAuth2 is the only login method in the MVP. The backend should create a
+local user automatically after the first successful Kakao login. Do not
+implement local email/password signup or login for the MVP.
 
 ### Drummer Profile
 
@@ -159,7 +163,8 @@ Do not implement these in the first MVP unless explicitly requested:
 
 * id
 * email
-* password
+* provider
+* provider_id
 * nickname
 * role
 * created_at
@@ -232,10 +237,14 @@ GET /api/health
 ### Auth
 
 ```http
-POST /api/auth/signup
-POST /api/auth/login
+GET /oauth2/authorization/kakao
+GET /login/oauth2/code/kakao
+GET /api/auth/me
 POST /api/auth/logout
 ```
+
+The OAuth2 authorization and callback paths are handled by Spring Security.
+Application-owned auth APIs should still use the `/api` prefix.
 
 ### Drummer Profiles
 
@@ -493,7 +502,7 @@ The first goal should be a small verified vertical slice:
 After this is working, proceed to:
 
 1. Domain entities
-2. User signup/login
+2. Kakao social login
 3. Drummer profile
 4. Posts
 5. Search

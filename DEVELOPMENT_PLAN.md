@@ -15,7 +15,7 @@ vertical slice:
 6. React frontend page that calls `/api/health`
 7. Basic README instructions
 
-After this slice is working, continue with authentication, drummer profiles,
+After this slice is working, continue with Kakao social login, drummer profiles,
 posts, search, matching, and deployment.
 
 ## Progress Log
@@ -140,12 +140,14 @@ Completed:
   * `RecruitPost`
   * `Comment`
 * Domain enums added:
+  * `OAuthProvider`
   * `UserRole`
   * `Genre`
   * `AvailableDay`
   * `PostCategory`
   * `RecruitmentStatus`
 * `UserRole` contains only `USER` and `ADMIN`
+* `User` changed to Kakao OAuth identity fields instead of password fields
 * Domain repository interfaces added
 * Spring Data JPA repositories and repository adapters added in `drumlink-infra`
 * Explicit JPA entity scan and repository scan configuration added
@@ -167,7 +169,7 @@ Found 6 JPA repository interfaces.
 
 Next phase:
 
-* Phase 7: Authentication
+* Phase 7: Kakao Social Login
 
 ## 2. Current Repository State
 
@@ -207,7 +209,7 @@ drumlink/
 
 The MVP includes:
 
-* User signup and login
+* Kakao social login
 * Basic user/admin authorization
 * Drummer profile create, update, read, and search
 * Performance promotion posts
@@ -263,7 +265,36 @@ BAND
 GENERAL
 ```
 
-## 5. Backend Architecture
+## 5. Authentication Policy
+
+Kakao OAuth2 is the only login method in the MVP.
+
+The local `User` record is created automatically on the first successful Kakao
+login. The user table stores Kakao identity data:
+
+* `provider`
+* `providerId`
+* `email`
+* `nickname`
+
+Do not implement local email/password signup or login in the MVP.
+Do not store user passwords for Kakao accounts.
+
+Spring Security OAuth2 endpoints:
+
+```http
+GET /oauth2/authorization/kakao
+GET /login/oauth2/code/kakao
+```
+
+Application-owned auth APIs:
+
+```http
+GET /api/auth/me
+POST /api/auth/logout
+```
+
+## 6. Backend Architecture
 
 The backend should be a Java 21, Spring Boot 3.5.x, Gradle multi-module project.
 
@@ -348,9 +379,12 @@ drumlink-common -> drumlink-domain
 drumlink-infra -> drumlink-api
 ```
 
-## 6. API Direction
+## 7. API Direction
 
 All backend APIs must start with `/api`.
+
+OAuth2 authorization and callback endpoints are Spring Security endpoints and
+are the exception to this API path rule.
 
 Initial APIs:
 
@@ -361,8 +395,9 @@ GET /api/health
 MVP APIs:
 
 ```http
-POST /api/auth/signup
-POST /api/auth/login
+GET /oauth2/authorization/kakao
+GET /login/oauth2/code/kakao
+GET /api/auth/me
 POST /api/auth/logout
 
 POST /api/profiles/me
@@ -384,7 +419,7 @@ GET /api/posts/{postId}/comments
 DELETE /api/comments/{commentId}
 ```
 
-## 7. Frontend Architecture
+## 8. Frontend Architecture
 
 The frontend should be a React, Vite, TypeScript application.
 
@@ -414,7 +449,7 @@ fetch('/api/health')
 
 Do not hard-code backend host URLs in application code.
 
-## 8. Database Direction
+## 9. Database Direction
 
 Use PostgreSQL with JPA.
 
@@ -442,7 +477,7 @@ Recommended indexes:
 * `drummer_profiles(region)`
 * `recruit_posts(recruitment_status)`
 
-## 9. Matching Rule
+## 10. Matching Rule
 
 The MVP matching feature is rule-based.
 
@@ -469,7 +504,7 @@ Each result should include:
 
 The matching score calculation belongs in `drumlink-domain`.
 
-## 10. Development Phases
+## 11. Development Phases
 
 ### Phase 1: Repository Structure
 
@@ -636,31 +671,35 @@ Suggested commit:
 feat: add core domain model
 ```
 
-### Phase 7: Authentication
+### Phase 7: Kakao Social Login
 
-Goal: Implement signup and login.
+Goal: Implement Kakao OAuth2 login and authenticated user lookup.
 
 Tasks:
 
-* Add signup API
-* Add login API
-* Hash passwords with BCrypt
-* Choose one auth strategy and keep it consistent
-* For MVP, JWT is acceptable
-* Add authenticated user lookup
+* Add Spring Security OAuth2 client support
+* Add Kakao provider configuration
+* Start login through `/oauth2/authorization/kakao`
+* Handle Kakao callback through `/login/oauth2/code/kakao`
+* Create a local `User` automatically on first Kakao login
+* Store Kakao `provider` and `providerId`
+* Do not store local passwords for Kakao users
+* Add authenticated user lookup through `GET /api/auth/me`
+* Add logout API
+* Choose OAuth2 session or application token after callback and keep it consistent
 * Protect write APIs
 
 Expected verification:
 
 ```bash
-curl -X POST http://localhost:8080/api/auth/signup
-curl -X POST http://localhost:8080/api/auth/login
+open http://localhost:8080/oauth2/authorization/kakao
+curl http://localhost:8080/api/auth/me
 ```
 
 Suggested commit:
 
 ```text
-feat: add user signup and login
+feat: add kakao login
 ```
 
 ### Phase 8: Drummer Profile
@@ -838,11 +877,11 @@ Suggested commit:
 docs: add setup and run instructions
 ```
 
-## 11. Completion Criteria
+## 12. Completion Criteria
 
 The MVP is complete when:
 
-1. A user can sign up and log in.
+1. A user can log in with Kakao.
 2. A user can create and update a drummer profile.
 3. Users can create and view performance, PR, and recruitment posts.
 4. Users can search and filter profiles and posts.
@@ -854,7 +893,7 @@ The MVP is complete when:
 10. Backend build and tests pass.
 11. Frontend build passes.
 
-## 12. Working Rules
+## 13. Working Rules
 
 Follow these rules during implementation:
 
@@ -868,7 +907,9 @@ Follow these rules during implementation:
 * Put matching score logic in the domain module.
 * Use a consistent API response format.
 * Add global exception handling.
-* Passwords must be hashed with BCrypt.
+* Kakao OAuth2 login is used for MVP authentication.
+* Local password signup/login is not implemented in the MVP.
+* User passwords are not stored for Kakao accounts.
 * Only the owner or admin can update or delete protected resources.
 * Public read APIs can be open.
 * Add meaningful tests for service logic and matching logic.
