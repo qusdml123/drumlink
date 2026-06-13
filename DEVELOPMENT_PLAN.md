@@ -195,6 +195,7 @@ Completed:
 * `.env` and `.env.*` added to `.gitignore`
 * Kakao OAuth2 client properties changed to environment-variable based configuration
 * JWT cookie properties added to environment-variable based configuration
+* Kakao OAuth2 scope now requests only `account_email`; nickname is not required consent
 
 Next phase:
 
