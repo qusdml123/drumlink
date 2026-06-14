@@ -5,6 +5,8 @@ import com.drumlink.domain.user.UserRole;
 public record JwtAuthenticationClaims(
         Long userId,
         UserRole role,
-        String tokenType
+        String tokenType,
+        String tokenId,
+        long expiresAtEpochSeconds
 ) {
 }

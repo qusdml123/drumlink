@@ -6,6 +6,7 @@ import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -62,6 +63,7 @@ public class JwtTokenProvider {
         payload.put("sub", String.valueOf(user.getId()));
         payload.put("role", user.getRole().name());
         payload.put("typ", tokenType);
+        payload.put("jti", UUID.randomUUID().toString());
         payload.put("iat", now.getEpochSecond());
         payload.put("exp", now.plusSeconds(expirationSeconds).getEpochSecond());
 
@@ -92,7 +94,8 @@ public class JwtTokenProvider {
             Long userId = Long.valueOf(String.valueOf(payload.get("sub")));
             UserRole role = UserRole.valueOf(String.valueOf(payload.get("role")));
             String tokenType = String.valueOf(payload.get("typ"));
-            return Optional.of(new JwtAuthenticationClaims(userId, role, tokenType));
+            String tokenId = String.valueOf(payload.get("jti"));
+            return Optional.of(new JwtAuthenticationClaims(userId, role, tokenType, tokenId, expiresAt));
         } catch (Exception exception) {
             return Optional.empty();
         }
