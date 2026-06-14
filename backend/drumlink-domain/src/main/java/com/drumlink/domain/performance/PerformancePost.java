@@ -61,6 +61,18 @@ public class PerformancePost extends BaseTimeEntity {
         return new PerformancePost(postId, performanceDate, venue, ticketPrice, posterImageUrl);
     }
 
+    public void update(
+            LocalDateTime performanceDate,
+            String venue,
+            Integer ticketPrice,
+            String posterImageUrl
+    ) {
+        this.performanceDate = performanceDate;
+        this.venue = venue;
+        this.ticketPrice = ticketPrice;
+        this.posterImageUrl = posterImageUrl;
+    }
+
     public Long getId() {
         return id;
     }

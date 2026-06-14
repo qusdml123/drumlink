@@ -25,4 +25,9 @@ public class PerformancePostRepositoryAdapter implements PerformancePostReposito
     public Optional<PerformancePost> findByPostId(Long postId) {
         return performancePostJpaRepository.findByPostId(postId);
     }
+
+    @Override
+    public void deleteByPostId(Long postId) {
+        performancePostJpaRepository.deleteByPostId(postId);
+    }
 }

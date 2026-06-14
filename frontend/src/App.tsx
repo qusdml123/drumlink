@@ -86,18 +86,44 @@ type ProfileResponse = ProfilePayload & {
 };
 
 type PostCategory = 'PERFORMANCE' | 'DRUMMER_PR' | 'RECRUIT';
+type RecruitmentStatus = 'OPEN' | 'CLOSED';
+
+type PerformancePostPayload = {
+  performanceDate: string;
+  venue: string;
+  ticketPrice: number | null;
+  posterImageUrl: string | null;
+};
+
+type RecruitPostPayload = {
+  bandName: string;
+  genre: Genre;
+  region: string;
+  requiredCareerYears: number;
+  practiceDay: AvailableDay;
+  contactMethod: string;
+  recruitmentStatus: RecruitmentStatus;
+};
 
 type PostPayload = {
   category: PostCategory;
   title: string;
   content: string;
   region: string | null;
+  performance: PerformancePostPayload | null;
+  recruit: RecruitPostPayload | null;
 };
 
-type PostResponse = PostPayload & {
+type PostResponse = {
   id: number;
   userId: number;
+  category: PostCategory;
+  title: string;
+  content: string;
+  region: string | null;
   viewCount: number;
+  performance: (PerformancePostPayload & { id: number }) | null;
+  recruit: (RecruitPostPayload & { id: number }) | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -155,6 +181,11 @@ const postCategories: { value: PostCategory; label: string }[] = [
   { value: 'PERFORMANCE', label: '공연 홍보' },
   { value: 'DRUMMER_PR', label: '드러머 PR' },
   { value: 'RECRUIT', label: '멤버 모집' },
+];
+
+const recruitmentStatuses: { value: RecruitmentStatus; label: string }[] = [
+  { value: 'OPEN', label: '모집 중' },
+  { value: 'CLOSED', label: '마감' },
 ];
 
 async function fetchJson<T>(path: string, init?: RequestInit): Promise<ApiResponse<T>> {
@@ -866,6 +897,17 @@ function PostCreateForm({
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
   const [region, setRegion] = useState('');
+  const [performanceDate, setPerformanceDate] = useState('');
+  const [venue, setVenue] = useState('');
+  const [ticketPrice, setTicketPrice] = useState('');
+  const [posterImageUrl, setPosterImageUrl] = useState('');
+  const [bandName, setBandName] = useState('');
+  const [recruitGenre, setRecruitGenre] = useState<Genre>('ROCK');
+  const [recruitRegion, setRecruitRegion] = useState('');
+  const [requiredCareerYears, setRequiredCareerYears] = useState('0');
+  const [practiceDay, setPracticeDay] = useState<AvailableDay>('SATURDAY');
+  const [contactMethod, setContactMethod] = useState('');
+  const [recruitmentStatus, setRecruitmentStatus] = useState<RecruitmentStatus>('OPEN');
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -875,11 +917,40 @@ function PostCreateForm({
       title: title.trim(),
       content: content.trim(),
       region: emptyToNull(region),
+      performance:
+        category === 'PERFORMANCE'
+          ? {
+              performanceDate,
+              venue: venue.trim(),
+              ticketPrice: ticketPrice.trim() ? Number(ticketPrice) : null,
+              posterImageUrl: emptyToNull(posterImageUrl),
+            }
+          : null,
+      recruit:
+        category === 'RECRUIT'
+          ? {
+              bandName: bandName.trim(),
+              genre: recruitGenre,
+              region: recruitRegion.trim(),
+              requiredCareerYears: Number(requiredCareerYears),
+              practiceDay,
+              contactMethod: contactMethod.trim(),
+              recruitmentStatus,
+            }
+          : null,
     });
 
     setTitle('');
     setContent('');
     setRegion('');
+    setPerformanceDate('');
+    setVenue('');
+    setTicketPrice('');
+    setPosterImageUrl('');
+    setBandName('');
+    setRecruitRegion('');
+    setRequiredCareerYears('0');
+    setContactMethod('');
   }
 
   return (
@@ -931,6 +1002,126 @@ function PostCreateForm({
         />
       </label>
 
+      {category === 'PERFORMANCE' ? (
+        <>
+          <label className="field">
+            <span>공연 일시</span>
+            <input
+              required
+              type="datetime-local"
+              value={performanceDate}
+              onChange={(event) => setPerformanceDate(event.target.value)}
+            />
+          </label>
+          <label className="field">
+            <span>공연 장소</span>
+            <input
+              required
+              maxLength={200}
+              placeholder="예: 롤링홀"
+              value={venue}
+              onChange={(event) => setVenue(event.target.value)}
+            />
+          </label>
+          <label className="field">
+            <span>티켓 가격</span>
+            <input
+              min={0}
+              type="number"
+              value={ticketPrice}
+              onChange={(event) => setTicketPrice(event.target.value)}
+            />
+          </label>
+          <label className="field">
+            <span>포스터 이미지 URL</span>
+            <input
+              maxLength={500}
+              placeholder="https://..."
+              value={posterImageUrl}
+              onChange={(event) => setPosterImageUrl(event.target.value)}
+            />
+          </label>
+        </>
+      ) : null}
+
+      {category === 'RECRUIT' ? (
+        <>
+          <label className="field">
+            <span>밴드명</span>
+            <input
+              required
+              maxLength={100}
+              value={bandName}
+              onChange={(event) => setBandName(event.target.value)}
+            />
+          </label>
+          <label className="field">
+            <span>모집 장르</span>
+            <select value={recruitGenre} onChange={(event) => setRecruitGenre(event.target.value as Genre)}>
+              {genres.map((genre) => (
+                <option key={genre.value} value={genre.value}>
+                  {genre.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>모집 지역</span>
+            <input
+              required
+              maxLength={100}
+              placeholder="예: 서울"
+              value={recruitRegion}
+              onChange={(event) => setRecruitRegion(event.target.value)}
+            />
+          </label>
+          <label className="field">
+            <span>필요 경력</span>
+            <input
+              min={0}
+              max={80}
+              required
+              type="number"
+              value={requiredCareerYears}
+              onChange={(event) => setRequiredCareerYears(event.target.value)}
+            />
+          </label>
+          <label className="field">
+            <span>합주 요일</span>
+            <select value={practiceDay} onChange={(event) => setPracticeDay(event.target.value as AvailableDay)}>
+              {availableDays.map((day) => (
+                <option key={day.value} value={day.value}>
+                  {day.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>모집 상태</span>
+            <select
+              value={recruitmentStatus}
+              onChange={(event) => setRecruitmentStatus(event.target.value as RecruitmentStatus)}
+            >
+              {recruitmentStatuses.map((status) => (
+                <option key={status.value} value={status.value}>
+                  {status.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field wide">
+            <span>연락 방법</span>
+            <input
+              required
+              maxLength={255}
+              placeholder="예: 카카오 오픈채팅 링크, 인스타 DM"
+              value={contactMethod}
+              onChange={(event) => setContactMethod(event.target.value)}
+            />
+          </label>
+        </>
+      ) : null}
+
       <div className="form-actions">
         <button className="primary-action" disabled={isSaving} type="submit">
           {isSaving ? '등록 중...' : '게시글 등록'}
@@ -979,6 +1170,44 @@ function PostList({ postState }: { postState: PostListState }) {
           </div>
           <h2>{post.title}</h2>
           <p>{post.content}</p>
+          {post.performance ? (
+            <dl className="post-detail">
+              <div>
+                <dt>공연 일시</dt>
+                <dd>{formatDateTime(post.performance.performanceDate)}</dd>
+              </div>
+              <div>
+                <dt>장소</dt>
+                <dd>{post.performance.venue}</dd>
+              </div>
+              {post.performance.ticketPrice !== null ? (
+                <div>
+                  <dt>티켓</dt>
+                  <dd>{post.performance.ticketPrice.toLocaleString()}원</dd>
+                </div>
+              ) : null}
+            </dl>
+          ) : null}
+          {post.recruit ? (
+            <dl className="post-detail">
+              <div>
+                <dt>밴드</dt>
+                <dd>{post.recruit.bandName}</dd>
+              </div>
+              <div>
+                <dt>장르</dt>
+                <dd>{labelForGenre(post.recruit.genre)}</dd>
+              </div>
+              <div>
+                <dt>합주</dt>
+                <dd>{labelForAvailableDay(post.recruit.practiceDay)}</dd>
+              </div>
+              <div>
+                <dt>상태</dt>
+                <dd>{labelForRecruitmentStatus(post.recruit.recruitmentStatus)}</dd>
+              </div>
+            </dl>
+          ) : null}
         </article>
       ))}
     </div>
@@ -987,6 +1216,26 @@ function PostList({ postState }: { postState: PostListState }) {
 
 function labelForPostCategory(category: PostCategory) {
   return postCategories.find((item) => item.value === category)?.label ?? category;
+}
+
+function labelForGenre(genre: Genre) {
+  return genres.find((item) => item.value === genre)?.label ?? genre;
+}
+
+function labelForAvailableDay(day: AvailableDay) {
+  return availableDays.find((item) => item.value === day)?.label ?? day;
+}
+
+function labelForRecruitmentStatus(status: RecruitmentStatus) {
+  return recruitmentStatuses.find((item) => item.value === status)?.label ?? status;
+}
+
+function formatDateTime(value: string) {
+  if (!value) {
+    return '';
+  }
+
+  return value.replace('T', ' ').slice(0, 16);
 }
 
 function AuthBadge({ auth }: { auth: AuthState }) {

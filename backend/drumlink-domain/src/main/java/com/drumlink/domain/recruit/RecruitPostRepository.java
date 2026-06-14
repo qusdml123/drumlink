@@ -12,4 +12,6 @@ public interface RecruitPostRepository {
     Optional<RecruitPost> findByPostId(Long postId);
 
     List<RecruitPost> findByRecruitmentStatus(RecruitmentStatus recruitmentStatus);
+
+    void deleteByPostId(Long postId);
 }

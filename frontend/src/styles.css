@@ -525,6 +525,34 @@ button.secondary-action {
   -webkit-line-clamp: 4;
 }
 
+.post-detail {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+  margin: 14px 0 0;
+  border-top: 1px solid #edf1f3;
+  padding-top: 14px;
+}
+
+.post-detail div {
+  display: grid;
+  gap: 3px;
+}
+
+.post-detail dt {
+  color: #697983;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.post-detail dd {
+  min-width: 0;
+  margin: 0;
+  color: #263238;
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+
 .placeholder-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -603,5 +631,9 @@ button.secondary-action {
 
   .form-actions .primary-action {
     width: 100%;
+  }
+
+  .post-detail {
+    grid-template-columns: 1fr;
   }
 }

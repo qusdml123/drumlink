@@ -82,6 +82,24 @@ public class RecruitPost extends BaseTimeEntity {
         return new RecruitPost(postId, bandName, genre, region, requiredCareerYears, practiceDay, contactMethod);
     }
 
+    public void update(
+            String bandName,
+            Genre genre,
+            String region,
+            int requiredCareerYears,
+            AvailableDay practiceDay,
+            String contactMethod,
+            RecruitmentStatus recruitmentStatus
+    ) {
+        this.bandName = bandName;
+        this.genre = genre;
+        this.region = region;
+        this.requiredCareerYears = requiredCareerYears;
+        this.practiceDay = practiceDay;
+        this.contactMethod = contactMethod;
+        this.recruitmentStatus = recruitmentStatus;
+    }
+
     public void close() {
         this.recruitmentStatus = RecruitmentStatus.CLOSED;
     }

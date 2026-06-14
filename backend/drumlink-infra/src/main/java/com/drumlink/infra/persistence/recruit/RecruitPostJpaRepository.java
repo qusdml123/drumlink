@@ -13,4 +13,6 @@ public interface RecruitPostJpaRepository extends JpaRepository<RecruitPost, Lon
     Optional<RecruitPost> findByPostId(Long postId);
 
     List<RecruitPost> findByRecruitmentStatus(RecruitmentStatus recruitmentStatus);
+
+    void deleteByPostId(Long postId);
 }

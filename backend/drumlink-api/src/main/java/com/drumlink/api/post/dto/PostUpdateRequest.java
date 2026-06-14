@@ -1,5 +1,6 @@
 package com.drumlink.api.post.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -13,6 +14,12 @@ public record PostUpdateRequest(
         String content,
 
         @Size(max = 100)
-        String region
+        String region,
+
+        @Valid
+        PerformancePostRequest performance,
+
+        @Valid
+        RecruitPostRequest recruit
 ) {
 }

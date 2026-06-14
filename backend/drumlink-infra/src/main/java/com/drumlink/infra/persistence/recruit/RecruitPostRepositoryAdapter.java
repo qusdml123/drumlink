@@ -37,4 +37,9 @@ public class RecruitPostRepositoryAdapter implements RecruitPostRepository {
     public List<RecruitPost> findByRecruitmentStatus(RecruitmentStatus recruitmentStatus) {
         return recruitPostJpaRepository.findByRecruitmentStatus(recruitmentStatus);
     }
+
+    @Override
+    public void deleteByPostId(Long postId) {
+        recruitPostJpaRepository.deleteByPostId(postId);
+    }
 }
