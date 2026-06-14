@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useState } from 'react';
 
 type ApiResponse<T> = {
   success: boolean;
@@ -6,8 +6,24 @@ type ApiResponse<T> = {
   error: {
     code: string;
     message: string;
+    fieldErrors?: {
+      field: string;
+      message: string;
+    }[];
   } | null;
 };
+
+class ApiRequestError extends Error {
+  readonly status: number;
+  readonly errorBody: ApiResponse<unknown>['error'];
+
+  constructor(status: number, message: string, errorBody: ApiResponse<unknown>['error'] = null) {
+    super(message);
+    this.name = 'ApiRequestError';
+    this.status = status;
+    this.errorBody = errorBody;
+  }
+}
 
 type AuthUser = {
   id: number;
@@ -29,11 +45,88 @@ type HealthState =
   | { status: 'success'; backendStatus: string; timestamp: string }
   | { status: 'error'; message: string };
 
+type Genre =
+  | 'ROCK'
+  | 'POP'
+  | 'JAZZ'
+  | 'FUNK'
+  | 'METAL'
+  | 'PUNK'
+  | 'RNB'
+  | 'HIPHOP'
+  | 'LATIN'
+  | 'FUSION'
+  | 'ETC';
+
+type AvailableDay =
+  | 'MONDAY'
+  | 'TUESDAY'
+  | 'WEDNESDAY'
+  | 'THURSDAY'
+  | 'FRIDAY'
+  | 'SATURDAY'
+  | 'SUNDAY';
+
+type ProfilePayload = {
+  region: string;
+  careerYears: number;
+  genres: Genre[];
+  introduction: string | null;
+  youtubeUrl: string | null;
+  instagramUrl: string | null;
+  availableDays: AvailableDay[];
+  isPublic: boolean;
+};
+
+type ProfileResponse = ProfilePayload & {
+  id: number;
+  userId: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+type ProfileLoadState =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'missing' }
+  | { status: 'loaded'; profile: ProfileResponse }
+  | { status: 'error'; message: string };
+
+type SaveState =
+  | { status: 'idle' }
+  | { status: 'saving' }
+  | { status: 'success'; message: string }
+  | { status: 'error'; message: string };
+
 const navItems = [
   { href: '/', label: '홈' },
   { href: '/login', label: '로그인' },
   { href: '/profile', label: '내 프로필' },
   { href: '/posts', label: '게시글' },
+];
+
+const genres: { value: Genre; label: string }[] = [
+  { value: 'ROCK', label: 'Rock' },
+  { value: 'POP', label: 'Pop' },
+  { value: 'JAZZ', label: 'Jazz' },
+  { value: 'FUNK', label: 'Funk' },
+  { value: 'METAL', label: 'Metal' },
+  { value: 'PUNK', label: 'Punk' },
+  { value: 'RNB', label: 'R&B' },
+  { value: 'HIPHOP', label: 'Hip-hop' },
+  { value: 'LATIN', label: 'Latin' },
+  { value: 'FUSION', label: 'Fusion' },
+  { value: 'ETC', label: 'Etc' },
+];
+
+const availableDays: { value: AvailableDay; label: string }[] = [
+  { value: 'MONDAY', label: '월' },
+  { value: 'TUESDAY', label: '화' },
+  { value: 'WEDNESDAY', label: '수' },
+  { value: 'THURSDAY', label: '목' },
+  { value: 'FRIDAY', label: '금' },
+  { value: 'SATURDAY', label: '토' },
+  { value: 'SUNDAY', label: '일' },
 ];
 
 async function fetchJson<T>(path: string, init?: RequestInit): Promise<ApiResponse<T>> {
@@ -46,7 +139,20 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<ApiRespon
   });
 
   if (!response.ok) {
-    throw new Error(`Request failed with status ${response.status}`);
+    let errorBody: ApiResponse<unknown>['error'] = null;
+
+    try {
+      const body = (await response.json()) as ApiResponse<unknown>;
+      errorBody = body.error;
+    } catch {
+      errorBody = null;
+    }
+
+    throw new ApiRequestError(
+      response.status,
+      errorBody?.message ?? `Request failed with status ${response.status}`,
+      errorBody,
+    );
   }
 
   return response.json() as Promise<ApiResponse<T>>;
@@ -119,6 +225,31 @@ function getRoute() {
   }
 
   return 'home';
+}
+
+function emptyToNull(value: string) {
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function formatApiError(error: unknown) {
+  if (error instanceof ApiRequestError) {
+    const fieldMessage = error.errorBody?.fieldErrors
+      ?.map((fieldError) => `${fieldError.field}: ${fieldError.message}`)
+      .join(', ');
+
+    return fieldMessage ?? error.message;
+  }
+
+  return error instanceof Error ? error.message : '요청을 처리하지 못했습니다.';
+}
+
+function toggleValue<T>(values: T[], value: T) {
+  if (values.includes(value)) {
+    return values.filter((item) => item !== value);
+  }
+
+  return [...values, value];
 }
 
 export default function App() {
@@ -265,29 +396,316 @@ function LoginPage({
 }
 
 function ProfilePage({ auth }: { auth: AuthState }) {
+  const [profileState, setProfileState] = useState<ProfileLoadState>({ status: 'idle' });
+  const [saveState, setSaveState] = useState<SaveState>({ status: 'idle' });
+
+  useEffect(() => {
+    if (auth.status !== 'authenticated') {
+      setProfileState({ status: 'idle' });
+      setSaveState({ status: 'idle' });
+      return;
+    }
+
+    let ignore = false;
+
+    async function loadProfile() {
+      setProfileState({ status: 'loading' });
+      setSaveState({ status: 'idle' });
+
+      try {
+        const response = await fetchJson<ProfileResponse>('/api/profiles/me');
+
+        if (!ignore) {
+          if (response.data) {
+            setProfileState({ status: 'loaded', profile: response.data });
+          } else {
+            setProfileState({ status: 'missing' });
+          }
+        }
+      } catch (error) {
+        if (ignore) {
+          return;
+        }
+
+        if (error instanceof ApiRequestError && error.status === 404) {
+          setProfileState({ status: 'missing' });
+          return;
+        }
+
+        setProfileState({
+          status: 'error',
+          message: error instanceof Error ? error.message : '프로필을 불러오지 못했습니다.',
+        });
+      }
+    }
+
+    void loadProfile();
+
+    return () => {
+      ignore = true;
+    };
+  }, [auth.status]);
+
+  async function saveProfile(payload: ProfilePayload) {
+    const isUpdate = profileState.status === 'loaded';
+    setSaveState({ status: 'saving' });
+
+    try {
+      const response = await fetchJson<ProfileResponse>('/api/profiles/me', {
+        method: isUpdate ? 'PUT' : 'POST',
+        body: JSON.stringify(payload),
+      });
+
+      if (response.data) {
+        setProfileState({ status: 'loaded', profile: response.data });
+        setSaveState({
+          status: 'success',
+          message: isUpdate ? '프로필을 수정했습니다.' : '프로필을 생성했습니다.',
+        });
+      }
+    } catch (error) {
+      setSaveState({
+        status: 'error',
+        message: formatApiError(error),
+      });
+    }
+  }
+
   return (
     <section className="content-panel" aria-labelledby="profile-title">
       <p className="eyebrow">Profile</p>
       <h1 id="profile-title">내 드러머 프로필</h1>
 
-      {auth.status === 'authenticated' ? (
-        <>
-          <p className="summary">
-            로그인 확인이 끝났습니다. 다음 프론트 작업에서 이 화면에
-            `POST /api/profiles/me`, `PUT /api/profiles/me`, `GET /api/profiles/me`
-            폼을 붙이면 됩니다.
-          </p>
-          <UserDetails user={auth.user} />
-        </>
-      ) : (
+      {auth.status !== 'authenticated' ? (
         <>
           <p className="summary">프로필을 만들려면 먼저 카카오 로그인이 필요합니다.</p>
           <a className="primary-action" href="/login">
             로그인하러 가기
           </a>
         </>
+      ) : (
+        <>
+          <UserDetails user={auth.user} />
+          <ProfileEditor
+            profileState={profileState}
+            saveState={saveState}
+            onSubmit={saveProfile}
+          />
+        </>
       )}
     </section>
+  );
+}
+
+function ProfileEditor({
+  profileState,
+  saveState,
+  onSubmit,
+}: {
+  profileState: ProfileLoadState;
+  saveState: SaveState;
+  onSubmit: (payload: ProfilePayload) => Promise<void>;
+}) {
+  if (profileState.status === 'loading' || profileState.status === 'idle') {
+    return (
+      <div className="result result-loading" role="status">
+        <span className="indicator" />
+        프로필을 불러오는 중
+      </div>
+    );
+  }
+
+  if (profileState.status === 'error') {
+    return (
+      <div className="result result-error" role="alert">
+        <strong>프로필 조회 실패</strong>
+        <span>{profileState.message}</span>
+      </div>
+    );
+  }
+
+  const profile = profileState.status === 'loaded' ? profileState.profile : null;
+
+  return (
+    <div className="profile-section">
+      <div>
+        <h2>{profile ? '프로필 수정' : '프로필 생성'}</h2>
+        <p>
+          {profile
+            ? '현재 공개 프로필 정보를 수정합니다.'
+            : '아직 드러머 프로필이 없습니다. 첫 프로필을 만들면 공개 검색과 매칭에 사용할 수 있습니다.'}
+        </p>
+      </div>
+
+      <ProfileForm
+        key={profile?.id ?? 'new-profile'}
+        initialProfile={profile}
+        isSaving={saveState.status === 'saving'}
+        onSubmit={onSubmit}
+      />
+
+      {saveState.status === 'success' ? (
+        <div className="result result-success">
+          <strong>저장 완료</strong>
+          <span>{saveState.message}</span>
+        </div>
+      ) : null}
+
+      {saveState.status === 'error' ? (
+        <div className="result result-error" role="alert">
+          <strong>저장 실패</strong>
+          <span>{saveState.message}</span>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ProfileForm({
+  initialProfile,
+  isSaving,
+  onSubmit,
+}: {
+  initialProfile: ProfileResponse | null;
+  isSaving: boolean;
+  onSubmit: (payload: ProfilePayload) => Promise<void>;
+}) {
+  const [region, setRegion] = useState(initialProfile?.region ?? '');
+  const [careerYears, setCareerYears] = useState(String(initialProfile?.careerYears ?? 0));
+  const [selectedGenres, setSelectedGenres] = useState<Genre[]>(initialProfile?.genres ?? ['ROCK']);
+  const [introduction, setIntroduction] = useState(initialProfile?.introduction ?? '');
+  const [youtubeUrl, setYoutubeUrl] = useState(initialProfile?.youtubeUrl ?? '');
+  const [instagramUrl, setInstagramUrl] = useState(initialProfile?.instagramUrl ?? '');
+  const [selectedDays, setSelectedDays] = useState<AvailableDay[]>(
+    initialProfile?.availableDays ?? ['SATURDAY'],
+  );
+  const [isPublic, setIsPublic] = useState(initialProfile?.isPublic ?? true);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    await onSubmit({
+      region: region.trim(),
+      careerYears: Number(careerYears),
+      genres: selectedGenres,
+      introduction: emptyToNull(introduction),
+      youtubeUrl: emptyToNull(youtubeUrl),
+      instagramUrl: emptyToNull(instagramUrl),
+      availableDays: selectedDays,
+      isPublic,
+    });
+  }
+
+  return (
+    <form className="profile-form" onSubmit={handleSubmit}>
+      <label className="field">
+        <span>활동 지역</span>
+        <input
+          required
+          maxLength={100}
+          placeholder="예: 서울, 경기, 부산"
+          value={region}
+          onChange={(event) => setRegion(event.target.value)}
+        />
+      </label>
+
+      <label className="field">
+        <span>경력 연차</span>
+        <input
+          required
+          min={0}
+          max={80}
+          type="number"
+          value={careerYears}
+          onChange={(event) => setCareerYears(event.target.value)}
+        />
+      </label>
+
+      <fieldset className="field">
+        <legend>장르</legend>
+        <div className="choice-grid">
+          {genres.map((genre) => (
+            <label className="choice" key={genre.value}>
+              <input
+                checked={selectedGenres.includes(genre.value)}
+                type="checkbox"
+                onChange={() => setSelectedGenres(toggleValue(selectedGenres, genre.value))}
+              />
+              <span>{genre.label}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <label className="field wide">
+        <span>소개</span>
+        <textarea
+          maxLength={2000}
+          rows={5}
+          placeholder="연주 스타일, 선호하는 팀 분위기, 공연/합주 경험 등을 적어주세요."
+          value={introduction}
+          onChange={(event) => setIntroduction(event.target.value)}
+        />
+      </label>
+
+      <label className="field">
+        <span>YouTube URL</span>
+        <input
+          maxLength={500}
+          placeholder="https://youtube.com/..."
+          value={youtubeUrl}
+          onChange={(event) => setYoutubeUrl(event.target.value)}
+        />
+      </label>
+
+      <label className="field">
+        <span>Instagram URL</span>
+        <input
+          maxLength={500}
+          placeholder="https://instagram.com/..."
+          value={instagramUrl}
+          onChange={(event) => setInstagramUrl(event.target.value)}
+        />
+      </label>
+
+      <fieldset className="field wide">
+        <legend>가능 요일</legend>
+        <div className="choice-grid compact">
+          {availableDays.map((day) => (
+            <label className="choice" key={day.value}>
+              <input
+                checked={selectedDays.includes(day.value)}
+                type="checkbox"
+                onChange={() => setSelectedDays(toggleValue(selectedDays, day.value))}
+              />
+              <span>{day.label}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <label className="switch-field wide">
+        <input
+          checked={isPublic}
+          type="checkbox"
+          onChange={(event) => setIsPublic(event.target.checked)}
+        />
+        <span>
+          <strong>공개 프로필</strong>
+          <small>켜두면 다른 사용자가 검색과 매칭 결과에서 볼 수 있습니다.</small>
+        </span>
+      </label>
+
+      <div className="form-actions">
+        <button
+          className="primary-action"
+          disabled={isSaving || selectedGenres.length === 0 || selectedDays.length === 0}
+          type="submit"
+        >
+          {isSaving ? '저장 중...' : initialProfile ? '프로필 수정' : '프로필 생성'}
+        </button>
+      </div>
+    </form>
   );
 }
 

@@ -125,7 +125,7 @@ code {
 }
 
 .content-panel {
-  width: min(100%, 720px);
+  width: min(100%, 860px);
   display: grid;
   gap: 24px;
   border: 1px solid #d9e1e5;
@@ -292,6 +292,143 @@ button.secondary-action {
   overflow-wrap: anywhere;
 }
 
+.profile-section {
+  display: grid;
+  gap: 18px;
+  border-top: 1px solid #edf1f3;
+  padding-top: 22px;
+}
+
+.profile-section h2 {
+  margin: 0 0 8px;
+  color: #11181c;
+  font-size: 1.35rem;
+}
+
+.profile-section p {
+  margin: 0;
+  color: #52616a;
+  line-height: 1.65;
+}
+
+.profile-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.field,
+.switch-field {
+  min-width: 0;
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.field.wide,
+.switch-field.wide,
+.form-actions {
+  grid-column: 1 / -1;
+}
+
+.field span,
+.field legend {
+  color: #263238;
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.field input,
+.field textarea {
+  width: 100%;
+  border: 1px solid #cfd8dd;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #11181c;
+  padding: 11px 12px;
+  outline: none;
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.field input:focus,
+.field textarea:focus {
+  border-color: #386641;
+  box-shadow: 0 0 0 3px rgb(56 102 65 / 0.14);
+}
+
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.choice-grid.compact {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  border: 1px solid #d9e1e5;
+  border-radius: 8px;
+  background: #fbfcfc;
+  padding: 8px 10px;
+  color: #263238;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.choice input,
+.switch-field input {
+  accent-color: #386641;
+}
+
+.switch-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border: 1px solid #d9e1e5;
+  border-radius: 8px;
+  background: #fbfcfc;
+  padding: 14px;
+}
+
+.switch-field span {
+  display: grid;
+  gap: 3px;
+}
+
+.switch-field strong {
+  color: #263238;
+}
+
+.switch-field small {
+  color: #697983;
+  line-height: 1.5;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.primary-action:disabled,
+.secondary-action:disabled,
+.kakao-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 .placeholder-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -354,5 +491,19 @@ button.secondary-action {
   .detail-list div {
     grid-template-columns: 1fr;
     gap: 4px;
+  }
+
+  .profile-form,
+  .choice-grid,
+  .choice-grid.compact {
+    grid-template-columns: 1fr;
+  }
+
+  .form-actions {
+    justify-content: stretch;
+  }
+
+  .form-actions .primary-action {
+    width: 100%;
   }
 }
