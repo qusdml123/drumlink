@@ -85,6 +85,28 @@ type ProfileResponse = ProfilePayload & {
   updatedAt: string;
 };
 
+type PostCategory = 'PERFORMANCE' | 'DRUMMER_PR' | 'RECRUIT';
+
+type PostPayload = {
+  category: PostCategory;
+  title: string;
+  content: string;
+  region: string | null;
+};
+
+type PostResponse = PostPayload & {
+  id: number;
+  userId: number;
+  viewCount: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+type PostListState =
+  | { status: 'loading' }
+  | { status: 'loaded'; posts: PostResponse[] }
+  | { status: 'error'; message: string };
+
 type ProfileLoadState =
   | { status: 'idle' }
   | { status: 'loading' }
@@ -127,6 +149,12 @@ const availableDays: { value: AvailableDay; label: string }[] = [
   { value: 'FRIDAY', label: '금' },
   { value: 'SATURDAY', label: '토' },
   { value: 'SUNDAY', label: '일' },
+];
+
+const postCategories: { value: PostCategory; label: string }[] = [
+  { value: 'PERFORMANCE', label: '공연 홍보' },
+  { value: 'DRUMMER_PR', label: '드러머 PR' },
+  { value: 'RECRUIT', label: '멤버 모집' },
 ];
 
 async function fetchJson<T>(path: string, init?: RequestInit): Promise<ApiResponse<T>> {
@@ -276,7 +304,7 @@ export default function App() {
       case 'profile':
         return <ProfilePage auth={auth} />;
       case 'posts':
-        return <PostsPage />;
+        return <PostsPage auth={auth} />;
       default:
         return <HomePage auth={auth} health={health} />;
     }
@@ -709,22 +737,256 @@ function ProfileForm({
   );
 }
 
-function PostsPage() {
+function PostsPage({ auth }: { auth: AuthState }) {
+  const [postState, setPostState] = useState<PostListState>({ status: 'loading' });
+  const [categoryFilter, setCategoryFilter] = useState<PostCategory | ''>('');
+  const [regionFilter, setRegionFilter] = useState('');
+  const [saveState, setSaveState] = useState<SaveState>({ status: 'idle' });
+
+  useEffect(() => {
+    void loadPosts();
+  }, []);
+
+  async function loadPosts(filters = { category: categoryFilter, region: regionFilter }) {
+    setPostState({ status: 'loading' });
+
+    try {
+      const params = new URLSearchParams();
+      if (filters.category) {
+        params.set('category', filters.category);
+      }
+      if (filters.region.trim()) {
+        params.set('region', filters.region.trim());
+      }
+
+      const query = params.size > 0 ? `?${params.toString()}` : '';
+      const response = await fetchJson<PostResponse[]>(`/api/posts${query}`);
+      setPostState({ status: 'loaded', posts: response.data ?? [] });
+    } catch (error) {
+      setPostState({
+        status: 'error',
+        message: error instanceof Error ? error.message : '게시글을 불러오지 못했습니다.',
+      });
+    }
+  }
+
+  async function createPost(payload: PostPayload) {
+    setSaveState({ status: 'saving' });
+
+    try {
+      await fetchJson<PostResponse>('/api/posts', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      setSaveState({ status: 'success', message: '게시글을 등록했습니다.' });
+      await loadPosts();
+    } catch (error) {
+      setSaveState({ status: 'error', message: formatApiError(error) });
+    }
+  }
+
+  function submitSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void loadPosts({ category: categoryFilter, region: regionFilter });
+  }
+
   return (
     <section className="content-panel" aria-labelledby="posts-title">
       <p className="eyebrow">Community</p>
       <h1 id="posts-title">게시글</h1>
       <p className="summary">
-        게시글 API가 아직 없어서 화면만 먼저 열어둔 상태입니다. 다음 백엔드 작업은
-        `POST /api/posts`, `GET /api/posts`, `GET /api/posts/{'{postId}'}` 구현입니다.
+        공연 홍보, 드러머 PR, 멤버 모집글을 한 화면에서 확인합니다. 목록은 공개이고,
+        글 작성은 카카오 로그인 후 가능합니다.
       </p>
-      <div className="placeholder-grid">
-        <PlaceholderCard title="공연 홍보" body="공연 일정, 장소, 티켓 정보를 보여줄 영역" />
-        <PlaceholderCard title="드러머 PR" body="드러머 자기소개와 링크를 보여줄 영역" />
-        <PlaceholderCard title="멤버 모집" body="밴드 모집글과 매칭 결과로 이어질 영역" />
-      </div>
+
+      <form className="filter-bar" onSubmit={submitSearch}>
+        <label>
+          <span>카테고리</span>
+          <select
+            value={categoryFilter}
+            onChange={(event) => setCategoryFilter(event.target.value as PostCategory | '')}
+          >
+            <option value="">전체</option>
+            {postCategories.map((category) => (
+              <option key={category.value} value={category.value}>
+                {category.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span>지역</span>
+          <input
+            placeholder="예: 서울"
+            value={regionFilter}
+            onChange={(event) => setRegionFilter(event.target.value)}
+          />
+        </label>
+        <button className="secondary-action" type="submit">
+          검색
+        </button>
+      </form>
+
+      {auth.status === 'authenticated' ? (
+        <PostCreateForm isSaving={saveState.status === 'saving'} onSubmit={createPost} />
+      ) : (
+        <div className="result result-muted">
+          <strong>글 작성은 로그인 필요</strong>
+          <span>목록은 볼 수 있고, 새 게시글 등록은 카카오 로그인 후 가능합니다.</span>
+        </div>
+      )}
+
+      {saveState.status === 'success' ? (
+        <div className="result result-success">
+          <strong>저장 완료</strong>
+          <span>{saveState.message}</span>
+        </div>
+      ) : null}
+
+      {saveState.status === 'error' ? (
+        <div className="result result-error" role="alert">
+          <strong>저장 실패</strong>
+          <span>{saveState.message}</span>
+        </div>
+      ) : null}
+
+      <PostList postState={postState} />
     </section>
   );
+}
+
+function PostCreateForm({
+  isSaving,
+  onSubmit,
+}: {
+  isSaving: boolean;
+  onSubmit: (payload: PostPayload) => Promise<void>;
+}) {
+  const [category, setCategory] = useState<PostCategory>('DRUMMER_PR');
+  const [title, setTitle] = useState('');
+  const [content, setContent] = useState('');
+  const [region, setRegion] = useState('');
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    await onSubmit({
+      category,
+      title: title.trim(),
+      content: content.trim(),
+      region: emptyToNull(region),
+    });
+
+    setTitle('');
+    setContent('');
+    setRegion('');
+  }
+
+  return (
+    <form className="post-form" onSubmit={handleSubmit}>
+      <div className="form-heading">
+        <h2>새 게시글</h2>
+        <p>카테고리에 맞춰 먼저 공통 게시글로 등록합니다.</p>
+      </div>
+
+      <label className="field">
+        <span>카테고리</span>
+        <select value={category} onChange={(event) => setCategory(event.target.value as PostCategory)}>
+          {postCategories.map((item) => (
+            <option key={item.value} value={item.value}>
+              {item.label}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <label className="field">
+        <span>지역</span>
+        <input
+          maxLength={100}
+          placeholder="예: 서울"
+          value={region}
+          onChange={(event) => setRegion(event.target.value)}
+        />
+      </label>
+
+      <label className="field wide">
+        <span>제목</span>
+        <input
+          required
+          maxLength={200}
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
+        />
+      </label>
+
+      <label className="field wide">
+        <span>내용</span>
+        <textarea
+          required
+          maxLength={10000}
+          rows={5}
+          value={content}
+          onChange={(event) => setContent(event.target.value)}
+        />
+      </label>
+
+      <div className="form-actions">
+        <button className="primary-action" disabled={isSaving} type="submit">
+          {isSaving ? '등록 중...' : '게시글 등록'}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function PostList({ postState }: { postState: PostListState }) {
+  if (postState.status === 'loading') {
+    return (
+      <div className="result result-loading" role="status">
+        <span className="indicator" />
+        게시글을 불러오는 중
+      </div>
+    );
+  }
+
+  if (postState.status === 'error') {
+    return (
+      <div className="result result-error" role="alert">
+        <strong>게시글 조회 실패</strong>
+        <span>{postState.message}</span>
+      </div>
+    );
+  }
+
+  if (postState.posts.length === 0) {
+    return (
+      <div className="result result-muted">
+        <strong>게시글 없음</strong>
+        <span>조건에 맞는 게시글이 아직 없습니다.</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="post-list">
+      {postState.posts.map((post) => (
+        <article className="post-item" key={post.id}>
+          <div className="post-meta">
+            <span>{labelForPostCategory(post.category)}</span>
+            {post.region ? <span>{post.region}</span> : null}
+            <span>조회 {post.viewCount}</span>
+          </div>
+          <h2>{post.title}</h2>
+          <p>{post.content}</p>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+function labelForPostCategory(category: PostCategory) {
+  return postCategories.find((item) => item.value === category)?.label ?? category;
 }
 
 function AuthBadge({ auth }: { auth: AuthState }) {

@@ -344,7 +344,10 @@ button.secondary-action {
 }
 
 .field input,
-.field textarea {
+.field textarea,
+.field select,
+.filter-bar input,
+.filter-bar select {
   width: 100%;
   border: 1px solid #cfd8dd;
   border-radius: 8px;
@@ -359,7 +362,10 @@ button.secondary-action {
 }
 
 .field input:focus,
-.field textarea:focus {
+.field textarea:focus,
+.field select:focus,
+.filter-bar input:focus,
+.filter-bar select:focus {
   border-color: #386641;
   box-shadow: 0 0 0 3px rgb(56 102 65 / 0.14);
 }
@@ -429,6 +435,96 @@ button.secondary-action {
   opacity: 0.55;
 }
 
+.filter-bar {
+  display: grid;
+  grid-template-columns: minmax(160px, 0.7fr) minmax(180px, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  border: 1px solid #d9e1e5;
+  border-radius: 8px;
+  background: #fbfcfc;
+  padding: 14px;
+}
+
+.filter-bar label {
+  display: grid;
+  gap: 7px;
+}
+
+.filter-bar span {
+  color: #263238;
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.post-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  border-top: 1px solid #edf1f3;
+  padding-top: 22px;
+}
+
+.form-heading {
+  grid-column: 1 / -1;
+}
+
+.form-heading h2 {
+  margin: 0 0 8px;
+  color: #11181c;
+  font-size: 1.35rem;
+}
+
+.form-heading p {
+  margin: 0;
+  color: #52616a;
+  line-height: 1.65;
+}
+
+.post-list {
+  display: grid;
+  gap: 12px;
+}
+
+.post-item {
+  border: 1px solid #d9e1e5;
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 18px;
+}
+
+.post-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.post-meta span {
+  border-radius: 999px;
+  background: #eef4ef;
+  color: #31583b;
+  padding: 5px 9px;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.post-item h2 {
+  margin: 0 0 8px;
+  color: #11181c;
+  font-size: 1.18rem;
+}
+
+.post-item p {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: #52616a;
+  line-height: 1.65;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
 .placeholder-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -494,6 +590,8 @@ button.secondary-action {
   }
 
   .profile-form,
+  .post-form,
+  .filter-bar,
   .choice-grid,
   .choice-grid.compact {
     grid-template-columns: 1fr;

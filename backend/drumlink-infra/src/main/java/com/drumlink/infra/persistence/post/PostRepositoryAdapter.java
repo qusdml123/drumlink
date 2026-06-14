@@ -39,6 +39,11 @@ public class PostRepositoryAdapter implements PostRepository {
     }
 
     @Override
+    public List<Post> search(PostCategory category, String region) {
+        return postJpaRepository.search(category, region);
+    }
+
+    @Override
     public void delete(Post post) {
         postJpaRepository.delete(post);
     }

@@ -13,5 +13,7 @@ public interface PostRepository {
 
     List<Post> findByCategory(PostCategory category);
 
+    List<Post> search(PostCategory category, String region);
+
     void delete(Post post);
 }
