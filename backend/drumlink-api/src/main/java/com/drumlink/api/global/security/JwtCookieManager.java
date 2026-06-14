@@ -30,6 +30,10 @@ public class JwtCookieManager {
         addCookie(response, jwtProperties.getRefreshCookieName(), "", Duration.ZERO);
     }
 
+    public void clearLegacySessionCookie(HttpServletResponse response) {
+        addCookie(response, "JSESSIONID", "", Duration.ZERO);
+    }
+
     private void addCookie(HttpServletResponse response, String name, String value, Duration maxAge) {
         ResponseCookie.ResponseCookieBuilder builder = ResponseCookie.from(name, value)
                 .httpOnly(true)

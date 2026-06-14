@@ -7,6 +7,7 @@ import org.springframework.security.web.authentication.AuthenticationSuccessHand
 import org.springframework.stereotype.Component;
 
 import com.drumlink.api.global.security.CurrentUserPrincipal;
+import com.drumlink.api.global.security.CookieOAuth2AuthorizationRequestRepository;
 import com.drumlink.api.global.security.FrontendProperties;
 import com.drumlink.api.global.security.JwtCookieManager;
 import com.drumlink.api.global.security.JwtTokenProvider;
@@ -23,17 +24,20 @@ public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
     private final UserRepository userRepository;
     private final JwtTokenProvider jwtTokenProvider;
     private final JwtCookieManager jwtCookieManager;
+    private final CookieOAuth2AuthorizationRequestRepository cookieOAuth2AuthorizationRequestRepository;
     private final FrontendProperties frontendProperties;
 
     public OAuth2LoginSuccessHandler(
             UserRepository userRepository,
             JwtTokenProvider jwtTokenProvider,
             JwtCookieManager jwtCookieManager,
+            CookieOAuth2AuthorizationRequestRepository cookieOAuth2AuthorizationRequestRepository,
             FrontendProperties frontendProperties
     ) {
         this.userRepository = userRepository;
         this.jwtTokenProvider = jwtTokenProvider;
         this.jwtCookieManager = jwtCookieManager;
+        this.cookieOAuth2AuthorizationRequestRepository = cookieOAuth2AuthorizationRequestRepository;
         this.frontendProperties = frontendProperties;
     }
 
@@ -50,6 +54,8 @@ public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
         String accessToken = jwtTokenProvider.createAccessToken(user);
         String refreshToken = jwtTokenProvider.createRefreshToken(user);
         jwtCookieManager.addTokenCookies(response, accessToken, refreshToken);
+        cookieOAuth2AuthorizationRequestRepository.expireAuthorizationRequestCookie(response);
+        jwtCookieManager.clearLegacySessionCookie(response);
         response.sendRedirect(frontendProperties.getAuthSuccessUrl());
     }
 }

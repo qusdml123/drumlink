@@ -1,6 +1,7 @@
 package com.drumlink.api.auth;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -39,6 +40,8 @@ public class AuthController {
     @PostMapping("/logout")
     public ApiResponse<Void> logout(HttpServletResponse response) {
         jwtCookieManager.clearTokenCookies(response);
+        jwtCookieManager.clearLegacySessionCookie(response);
+        SecurityContextHolder.clearContext();
         return ApiResponse.empty();
     }
 }
