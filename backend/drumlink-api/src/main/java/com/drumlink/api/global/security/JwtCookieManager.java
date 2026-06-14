@@ -1,12 +1,16 @@
 package com.drumlink.api.global.security;
 
 import java.time.Duration;
+import java.util.Arrays;
+import java.util.Optional;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 @Component
@@ -32,6 +36,22 @@ public class JwtCookieManager {
 
     public void clearLegacySessionCookie(HttpServletResponse response) {
         addCookie(response, "JSESSIONID", "", Duration.ZERO);
+    }
+
+    public Optional<String> resolveRefreshToken(HttpServletRequest request) {
+        return resolveCookie(request, jwtProperties.getRefreshCookieName());
+    }
+
+    private Optional<String> resolveCookie(HttpServletRequest request, String cookieName) {
+        Cookie[] cookies = request.getCookies();
+        if (cookies == null) {
+            return Optional.empty();
+        }
+
+        return Arrays.stream(cookies)
+                .filter(cookie -> cookieName.equals(cookie.getName()))
+                .map(Cookie::getValue)
+                .findFirst();
     }
 
     private void addCookie(HttpServletResponse response, String name, String value, Duration maxAge) {

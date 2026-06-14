@@ -47,6 +47,11 @@ public class JwtTokenProvider {
                 .filter(claims -> "access".equals(claims.tokenType()));
     }
 
+    public Optional<JwtAuthenticationClaims> validateRefreshToken(String token) {
+        return validateToken(token)
+                .filter(claims -> "refresh".equals(claims.tokenType()));
+    }
+
     private String createToken(User user, String tokenType, long expirationSeconds) {
         Instant now = Instant.now();
         Map<String, Object> header = new LinkedHashMap<>();

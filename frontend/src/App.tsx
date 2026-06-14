@@ -188,14 +188,32 @@ const recruitmentStatuses: { value: RecruitmentStatus; label: string }[] = [
   { value: 'CLOSED', label: '마감' },
 ];
 
-async function fetchJson<T>(path: string, init?: RequestInit): Promise<ApiResponse<T>> {
-  const response = await fetch(path, {
+async function fetchJson<T>(
+  path: string,
+  init?: RequestInit,
+  options: { retryOnUnauthorized?: boolean } = { retryOnUnauthorized: true },
+): Promise<ApiResponse<T>> {
+  let response = await fetch(path, {
     ...init,
     headers: {
       'Content-Type': 'application/json',
       ...init?.headers,
     },
   });
+
+  if (response.status === 401 && options.retryOnUnauthorized && path !== '/api/auth/refresh') {
+    const refreshed = await refreshAuth();
+
+    if (refreshed) {
+      response = await fetch(path, {
+        ...init,
+        headers: {
+          'Content-Type': 'application/json',
+          ...init?.headers,
+        },
+      });
+    }
+  }
 
   if (!response.ok) {
     let errorBody: ApiResponse<unknown>['error'] = null;
@@ -215,6 +233,21 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<ApiRespon
   }
 
   return response.json() as Promise<ApiResponse<T>>;
+}
+
+async function refreshAuth() {
+  try {
+    const response = await fetch('/api/auth/refresh', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+    });
+
+    return response.ok;
+  } catch {
+    return false;
+  }
 }
 
 async function fetchHealth(): Promise<HealthState> {
@@ -237,10 +270,20 @@ async function fetchHealth(): Promise<HealthState> {
 
 async function fetchCurrentUser(): Promise<AuthState> {
   try {
-    const response = await fetch('/api/auth/me');
+    let response = await fetch('/api/auth/me');
 
     if (response.status === 401) {
-      return { status: 'anonymous' };
+      const refreshed = await refreshAuth();
+
+      if (!refreshed) {
+        return { status: 'anonymous' };
+      }
+
+      response = await fetch('/api/auth/me');
+
+      if (response.status === 401) {
+        return { status: 'anonymous' };
+      }
     }
 
     if (!response.ok) {
