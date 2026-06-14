@@ -46,3 +46,10 @@ frontend/dist/
 .env
 .env.*
 !.env.example
+
+### Local TLS certificates ###
+nginx/ssl/*
+!nginx/ssl/.gitkeep
+nginx/letsencrypt/
+nginx/letsencrypt-work/
+nginx/letsencrypt-logs/
