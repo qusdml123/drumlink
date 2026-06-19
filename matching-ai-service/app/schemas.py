@@ -82,3 +82,10 @@ class MatchResult(BaseModel):
     missing_information: List[str] = Field(default_factory=list)
     retrieved_evidence: List[Evidence] = Field(default_factory=list)
     fallback_used: bool
+
+
+class RecruitMatchResponse(BaseModel):
+    request_id: str
+    results: List[MatchResult] = Field(default_factory=list)
+    fallback_used: bool
+    warnings: List[str] = Field(default_factory=list)

@@ -1,0 +1,50 @@
+{
+  "request_id": "recruit-1-sample",
+  "recruit_post": {
+    "post_id": 1,
+    "title": "서울 POP/ROCK 밴드 드러머 모집",
+    "content": "라이브 경험이 있고 클릭 연습에 익숙한 분을 찾습니다.",
+    "band_name": "Sunday Drive",
+    "genre": "ROCK",
+    "region": "서울",
+    "required_career_years": 2,
+    "practice_day": "SATURDAY",
+    "recruitment_status": "OPEN"
+  },
+  "candidates": [
+    {
+      "profile_id": 11,
+      "user_id": 101,
+      "nickname": "김드럼",
+      "region": "서울",
+      "career_years": 4,
+      "genres": ["ROCK", "POP"],
+      "available_days": ["SATURDAY", "SUNDAY"],
+      "introduction": "라이브 공연 중심으로 활동했고 클릭 연습에 익숙합니다.",
+      "related_posts": [
+        {
+          "post_id": 31,
+          "category": "DRUMMER_PR",
+          "title": "라이브 세션 드러머입니다",
+          "content": "홍대 클럽 공연과 인이어 환경 경험이 많습니다."
+        }
+      ]
+    },
+    {
+      "profile_id": 12,
+      "user_id": 102,
+      "nickname": "박재즈",
+      "region": "부산",
+      "career_years": 1,
+      "genres": ["JAZZ"],
+      "available_days": ["SUNDAY"],
+      "introduction": "",
+      "related_posts": []
+    }
+  ],
+  "options": {
+    "limit": 5,
+    "use_rag": true,
+    "use_llm": true
+  }
+}
