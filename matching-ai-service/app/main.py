@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 
+from app.ai_scoring import score_matches_with_llm
 from app.config import get_settings
 from app.llm import create_llm_client
 from app.schemas import HealthResponse, RecruitMatchRequest, RecruitMatchResponse
@@ -27,7 +28,7 @@ def health() -> HealthResponse:
 
 
 @app.post("/matches/recruit", response_model=RecruitMatchResponse)
-def match_recruitment(request: RecruitMatchRequest) -> RecruitMatchResponse:
+async def match_recruitment(request: RecruitMatchRequest) -> RecruitMatchResponse:
     warnings = []
 
     if request.recruit_post.recruitment_status != "OPEN":
@@ -43,19 +44,35 @@ def match_recruitment(request: RecruitMatchRequest) -> RecruitMatchResponse:
         build_fallback_match_result(request.recruit_post, candidate)
         for candidate in request.candidates
     ]
-    sorted_results = sort_match_results(fallback_results, request.options.limit)
+    results = fallback_results
 
     if not request.options.use_llm:
         warnings.append("use_llm=false 요청으로 fallback scoring만 사용했습니다.")
     else:
-        warnings.append("LLM scoring은 아직 구현되지 않아 fallback scoring을 사용했습니다.")
+        settings = get_settings()
+        llm_client = create_llm_client(settings)
+        llm_status = llm_client.status()
+        if not llm_status.configured:
+            warnings.append("LLM provider가 설정되지 않아 fallback scoring만 사용했습니다.")
+        else:
+            try:
+                results, llm_warnings = await score_matches_with_llm(
+                    request=request,
+                    fallback_results=fallback_results,
+                    llm_client=llm_client,
+                )
+                warnings.extend(llm_warnings)
+            except Exception as exc:
+                warnings.append(f"LLM scoring 실패로 fallback scoring을 사용했습니다: {exc}")
 
     if not request.options.use_rag:
         warnings.append("use_rag=false 요청으로 retrieval은 실행하지 않았습니다.")
 
+    sorted_results = sort_match_results(results, request.options.limit)
+
     return RecruitMatchResponse(
         request_id=request.request_id,
         results=sorted_results,
-        fallback_used=True,
+        fallback_used=any(result.fallback_used for result in sorted_results),
         warnings=warnings,
     )

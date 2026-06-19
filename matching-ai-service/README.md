@@ -7,6 +7,8 @@ DrumLink의 LLM provider 추상화, Gemini API, RAG, LangGraph 기반 드러머 
 - Step 1 프로젝트 골격 완료
 - Step 2 fallback scoring 완료
 - Step 3 샘플 매칭 API 완료
+- Step 4 LLM provider 추상화 완료
+- Step 5 LLM JSON scoring 연결 완료
 
 ## Local Setup
 
@@ -56,6 +58,8 @@ pytest
 
 - `/health`
 - LLM provider factory
+- LLM JSON scoring merge
+- LLM 실패 시 fallback 유지
 - fallback rule score
 - fallback reasons/risks/missing information
 - match result sorting
@@ -80,7 +84,8 @@ Expected response:
 
 ## Recruitment Match API
 
-현재 `/matches/recruit`는 LLM/RAG 없이 fallback rule score만 사용합니다.
+현재 `/matches/recruit`는 먼저 fallback rule score를 계산한 뒤, `use_llm=true`이고 provider가 설정되어 있으면 LLM JSON scoring을 시도합니다.
+LLM provider가 없거나 호출/검증이 실패하면 fallback 결과를 그대로 반환합니다.
 
 ```bash
 curl -X POST http://localhost:8090/matches/recruit \

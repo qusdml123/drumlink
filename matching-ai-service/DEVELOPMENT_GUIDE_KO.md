@@ -673,6 +673,9 @@ pytest
 * 후보별 AI score 생성
 * JSON validation
 * 실패 시 fallback
+* 현재 구현 상태: `app/ai_scoring.py`에서 prompt 생성, LLM JSON schema 검증, fallback score와 AI score 병합을 수행합니다.
+* `final_score`는 우선 `rule_score 60% + ai_score 40%`로 계산합니다.
+* LLM provider 미설정, 호출 실패, JSON schema 검증 실패 시 `/matches/recruit`는 fallback 결과를 반환합니다.
 
 ### Step 6: RAG 추가
 
