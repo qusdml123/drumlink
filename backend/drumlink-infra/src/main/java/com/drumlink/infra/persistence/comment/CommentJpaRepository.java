@@ -8,5 +8,5 @@ import com.drumlink.domain.comment.Comment;
 
 public interface CommentJpaRepository extends JpaRepository<Comment, Long> {
 
-    List<Comment> findByPostId(Long postId);
+    List<Comment> findByPostIdOrderByIdAsc(Long postId);
 }

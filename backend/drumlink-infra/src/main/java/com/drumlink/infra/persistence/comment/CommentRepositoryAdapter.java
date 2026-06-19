@@ -29,7 +29,7 @@ public class CommentRepositoryAdapter implements CommentRepository {
 
     @Override
     public List<Comment> findByPostId(Long postId) {
-        return commentJpaRepository.findByPostId(postId);
+        return commentJpaRepository.findByPostIdOrderByIdAsc(postId);
     }
 
     @Override
