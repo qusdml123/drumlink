@@ -9,7 +9,7 @@ class HealthResponse(BaseModel):
     service: str
     llm_provider: str
     model: str
-    gemini_configured: bool
+    llm_configured: bool
 
 
 class Confidence(str, Enum):

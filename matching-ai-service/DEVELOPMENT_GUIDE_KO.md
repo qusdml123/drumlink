@@ -4,6 +4,7 @@
 
 이 문서는 `matching-ai-service`의 기술 설계와 개발 계획을 설명합니다.
 이 서비스는 Python 기반 FastAPI sidecar로 만들고, LangGraph, RAG, Gemini API를 사용합니다.
+LLM 호출부는 provider 추상화를 둬서 추후 Ollama 같은 로컬 LLM으로 교체할 수 있게 유지합니다.
 
 ## 1. 서비스 역할
 
@@ -16,7 +17,7 @@ AI-assisted matching 결과를 반환합니다.
 * 후보별 rule score 계산
 * 후보별 RAG context 검색
 * LangGraph workflow 실행
-* Gemini API 호출
+* LLM provider 추상화를 통한 Gemini API 호출
 * LLM 응답 JSON 검증
 * 실패 시 fallback 결과 생성
 * Spring Boot가 사용하기 쉬운 응답 JSON 반환
@@ -67,7 +68,11 @@ matching-ai-service/
 │   ├── config.py
 │   ├── schemas.py
 │   ├── graph.py
-│   ├── llm.py
+│   ├── llm/
+│   │   ├── base.py
+│   │   ├── factory.py
+│   │   ├── gemini.py
+│   │   └── ollama.py
 │   ├── rag.py
 │   ├── scoring.py
 │   ├── prompts.py
@@ -85,10 +90,10 @@ matching-ai-service/
 | 파일 | 역할 |
 | --- | --- |
 | `main.py` | FastAPI 앱과 HTTP endpoint |
-| `config.py` | 환경 변수, Gemini API key, 모델명 |
+| `config.py` | 환경 변수, provider, Gemini/Ollama 모델명 |
 | `schemas.py` | Pydantic request/response schema |
 | `graph.py` | LangGraph workflow 정의 |
-| `llm.py` | Gemini API 호출 client |
+| `llm/` | 공통 LLM client 인터페이스와 provider 구현체 |
 | `rag.py` | 문서 chunking, embedding, retrieval |
 | `scoring.py` | deterministic fallback score |
 | `prompts.py` | LLM system/user prompt |
@@ -118,7 +123,8 @@ dependencies = [
 초기에는 Chroma를 쓰되, 너무 무겁게 느껴지면 in-memory retrieval 또는 SQLite 기반 저장으로 낮춰도 됩니다.
 
 Gemini API 호출은 우선 Google 공식 Gen AI SDK인 `google-genai`를 사용합니다.
-LangGraph는 workflow orchestration을 담당하고, Gemini API client는 `app/llm.py` 안에 감춥니다.
+LangGraph는 workflow orchestration을 담당하고, provider별 client는 `app/llm/` 안에 감춥니다.
+workflow, RAG, matching scoring 코드는 `GeminiLlmClient`나 `OllamaLlmClient`를 직접 import하지 않고 factory가 반환한 공통 client만 사용합니다.
 
 ## 4.1 Gemini API Key 관리
 
@@ -137,6 +143,8 @@ cp .env.example .env
 MATCHING_AI_LLM_PROVIDER=gemini
 MATCHING_AI_GEMINI_API_KEY=발급받은_API_KEY
 MATCHING_AI_GEMINI_MODEL=gemini-3.5-flash
+MATCHING_AI_OLLAMA_BASE_URL=http://localhost:11434
+MATCHING_AI_OLLAMA_MODEL=gemma3:4b
 MATCHING_AI_LLM_TIMEOUT_SECONDS=30
 ```
 
@@ -145,7 +153,17 @@ MATCHING_AI_LLM_TIMEOUT_SECONDS=30
 * `.env`는 Git에 올리지 않습니다.
 * `.env.example`에는 실제 key를 넣지 않습니다.
 * 로그에 API key를 출력하지 않습니다.
-* `/health`는 key 존재 여부만 `gemini_configured`로 알려주고 key 값은 노출하지 않습니다.
+* `/health`는 provider 설정 여부만 `llm_configured`로 알려주고 key 값은 노출하지 않습니다.
+
+로컬 LLM 전환 예시:
+
+```env
+MATCHING_AI_LLM_PROVIDER=ollama
+MATCHING_AI_OLLAMA_BASE_URL=http://localhost:11434
+MATCHING_AI_OLLAMA_MODEL=gemma3:4b
+```
+
+이 경우 LangGraph/RAG 코드는 그대로 두고 `app/llm/ollama.py` 구현만 사용합니다.
 
 ## 5. 실행 방식
 
@@ -178,6 +196,8 @@ curl http://localhost:8090/health
 ```json
 {
   "status": "UP",
+  "service": "drumlink-matching-ai-service",
+  "llm_provider": "gemini",
   "model": "gemini-3.5-flash"
 }
 ```
@@ -195,9 +215,10 @@ GET /health
 ```json
 {
   "status": "UP",
+  "service": "drumlink-matching-ai-service",
   "llm_provider": "gemini",
   "model": "gemini-3.5-flash",
-  "gemini_configured": true
+  "llm_configured": true
 }
 ```
 
@@ -630,15 +651,21 @@ pytest
 * LLM 없이 fallback 결과 반환
 * 샘플 JSON 추가
 
-### Step 4: Gemini API 연동
+### Step 4: LLM provider 추상화와 Gemini API 연동
 
-* `app/llm.py`
+* `app/llm/base.py`
+* `app/llm/factory.py`
+* `app/llm/gemini.py`
+* `app/llm/ollama.py`
 * `MATCHING_AI_GEMINI_API_KEY`
 * `MATCHING_AI_GEMINI_MODEL=gemini-3.5-flash`
+* `MATCHING_AI_OLLAMA_BASE_URL`
+* `MATCHING_AI_OLLAMA_MODEL`
 * timeout 설정
-* mock 가능한 client 구조
+* mock 가능한 provider 공통 client 구조
 * API key가 없으면 LLM 호출을 건너뛰고 fallback result 반환
 * Gemini structured output을 사용할 수 있으면 Pydantic schema 기반 JSON 응답을 우선 검토
+* 추후 로컬 LLM 전환 시 workflow 코드는 바꾸지 않고 provider env와 구현체만 교체
 
 ### Step 5: LLM JSON scoring
 

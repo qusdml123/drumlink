@@ -533,7 +533,8 @@ AI stack:
 
 ```text
 Python FastAPI sidecar
-Gemini API, default model gemini-3.5-flash
+Provider-agnostic LLM client, starting with Gemini API
+Default Gemini model: gemini-3.5-flash
 LangGraph for workflow orchestration
 Local vector store for RAG, such as Chroma or SQLite-backed storage
 ```
@@ -606,6 +607,8 @@ For the MVP portfolio version:
   matches.
 * Do not run a local LLM on the initial 2GB EC2 deployment target.
 * Keep the Gemini API key in environment variables only.
+* Keep LLM calls behind a provider interface so local LLM providers such as
+  Ollama can be added later without changing RAG or LangGraph workflow code.
 
 The deterministic fallback score belongs in `drumlink-domain`.
 The LangGraph/RAG orchestration belongs in the Python AI matching service.
@@ -868,7 +871,8 @@ feat: add posts and comments
 ### Phase 10: Search and Matching
 
 Goal: Implement the main differentiator of DrumLink using a hybrid matching
-architecture: deterministic backend filtering plus Gemini API/RAG scoring.
+architecture: deterministic backend filtering plus provider-agnostic LLM/RAG
+scoring, starting with Gemini API.
 
 Tasks:
 
@@ -878,6 +882,7 @@ Tasks:
 * Add deterministic fallback matching logic in `drumlink-domain`
 * Add matching reasons for fallback scoring
 * Create a local AI matching service, for example `matching-ai-service/`
+* Add an LLM provider abstraction for Gemini first and local LLM providers later
 * Configure Gemini API access through environment variables
 * Use `gemini-3.5-flash` as the first default model unless changed later
 * Add a FastAPI endpoint for AI-assisted recruitment matching

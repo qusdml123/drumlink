@@ -14,4 +14,4 @@ def test_health_returns_service_status():
     assert body["service"] == "drumlink-matching-ai-service"
     assert body["llm_provider"] == "gemini"
     assert body["model"] == "gemini-3.5-flash"
-    assert body["gemini_configured"] is False
+    assert body["llm_configured"] is False

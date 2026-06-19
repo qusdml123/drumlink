@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 
 from app.config import get_settings
+from app.llm import create_llm_client
 from app.schemas import HealthResponse, RecruitMatchRequest, RecruitMatchResponse
 from app.scoring import build_fallback_match_result, sort_match_results
 
@@ -8,19 +9,20 @@ from app.scoring import build_fallback_match_result, sort_match_results
 app = FastAPI(
     title="DrumLink Matching AI Service",
     version="0.1.0",
-    description="Gemini API-assisted drummer matching service for DrumLink.",
+    description="Provider-agnostic LLM/RAG drummer matching service for DrumLink.",
 )
 
 
 @app.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
     settings = get_settings()
+    llm_status = create_llm_client(settings).status()
     return HealthResponse(
         status="UP",
         service=settings.service_name,
-        llm_provider=settings.llm_provider,
-        model=settings.gemini_model,
-        gemini_configured=bool(settings.gemini_api_key),
+        llm_provider=llm_status.provider,
+        model=llm_status.model,
+        llm_configured=llm_status.configured,
     )
 
 

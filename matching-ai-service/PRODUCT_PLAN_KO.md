@@ -297,7 +297,7 @@ LangGraph를 쓰는 이유:
 * `/matches/recruit` API
 * Pydantic request/response schema
 * 샘플 모집글/후보 프로필 기반 테스트
-* Gemini API 호출
+* provider 추상화를 통한 Gemini API 호출
 * LangGraph workflow
 * 간단한 RAG retrieval
 * rule score 계산
@@ -335,7 +335,7 @@ matching-ai-service
   -> 전달받은 JSON 검증
   -> RAG context 검색
   -> LangGraph workflow 실행
-  -> Gemini API 호출
+  -> provider 공통 client를 통한 Gemini API 호출
   -> 점수/이유/리스크 JSON 반환
 ```
 
@@ -405,6 +405,7 @@ Python 서비스가 직접 DB를 조회하는 방식은 초기 MVP에서는 피�
 
 * 로컬에서 FastAPI 서버가 실행됩니다.
 * Gemini API 호출이 성공합니다.
+* LLM provider 추상화 덕분에 추후 로컬 LLM 전환 범위가 `app/llm/`로 제한됩니다.
 * 샘플 모집글과 후보 3명 이상에 대해 매칭 결과 JSON을 반환합니다.
 * 응답에는 score, reasons, risks가 포함됩니다.
 * LLM 응답이 잘못되어도 fallback 결과를 반환합니다.
