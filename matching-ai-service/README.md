@@ -2,7 +2,10 @@
 
 DrumLink의 LLM/RAG/LangGraph 기반 드러머 매칭을 담당할 Python sidecar 서비스입니다.
 
-현재 단계는 Step 1 프로젝트 골격입니다.
+현재 단계:
+
+- Step 1 프로젝트 골격 완료
+- Step 2 fallback scoring 완료
 
 ## Local Setup
 
@@ -31,6 +34,13 @@ cp .env.example .env
 ```bash
 pytest
 ```
+
+현재 테스트 범위:
+
+- `/health`
+- fallback rule score
+- fallback reasons/risks/missing information
+- match result sorting
 
 ## Health Check
 
