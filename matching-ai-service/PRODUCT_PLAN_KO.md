@@ -40,7 +40,8 @@ DrumLink의 핵심 차별점은 단순 게시판 CRUD가 아니라, 밴드와 �
 * 프로필이나 모집글에 부족한 정보가 있으면 이를 알려줍니다.
 * LLM 응답을 JSON schema로 검증해 백엔드가 안전하게 사용할 수 있게 합니다.
 * LLM 실패 시에도 백엔드 fallback 매칭으로 서비스가 중단되지 않게 합니다.
-* 로컬 개발 환경에서 Ollama + Gemma 4 + LangGraph + RAG 조합을 검증합니다.
+* 로컬 개발 환경에서 Gemini API + LangGraph + RAG 조합을 검증합니다.
+* Gemini API key는 환경 변수로만 관리하고 문서나 Git에 저장하지 않습니다.
 
 ## 3. 사용자 관점의 핵심 흐름
 
@@ -296,7 +297,7 @@ LangGraph를 쓰는 이유:
 * `/matches/recruit` API
 * Pydantic request/response schema
 * 샘플 모집글/후보 프로필 기반 테스트
-* Ollama Gemma 4 호출
+* Gemini API 호출
 * LangGraph workflow
 * 간단한 RAG retrieval
 * rule score 계산
@@ -307,7 +308,7 @@ LangGraph를 쓰는 이유:
 초기 MVP에서 제외할 기능:
 
 * Python 서비스가 직접 PostgreSQL에 접속
-* 운영 서버에서 로컬 LLM 실행
+* 로컬 LLM 직접 실행
 * 사용자 자유 프롬프트 입력
 * 자동 연락 메시지 발송
 * 장기 메모리
@@ -334,7 +335,7 @@ matching-ai-service
   -> 전달받은 JSON 검증
   -> RAG context 검색
   -> LangGraph workflow 실행
-  -> Ollama Gemma 4 호출
+  -> Gemini API 호출
   -> 점수/이유/리스크 JSON 반환
 ```
 
@@ -403,7 +404,7 @@ Python 서비스가 직접 DB를 조회하는 방식은 초기 MVP에서는 피�
 초기 PoC 성공 기준:
 
 * 로컬에서 FastAPI 서버가 실행됩니다.
-* Ollama Gemma 4 호출이 성공합니다.
+* Gemini API 호출이 성공합니다.
 * 샘플 모집글과 후보 3명 이상에 대해 매칭 결과 JSON을 반환합니다.
 * 응답에는 score, reasons, risks가 포함됩니다.
 * LLM 응답이 잘못되어도 fallback 결과를 반환합니다.
@@ -416,4 +417,3 @@ Python 서비스가 직접 DB를 조회하는 방식은 초기 MVP에서는 피�
 * 단순 조건 일치 이상의 텍스트 기반 이유가 보입니다.
 * 추천 결과가 완전히 틀렸을 때도 fallback으로 최소 품질을 유지합니다.
 * 포트폴리오에서 LLM/RAG/LangGraph 활용 의도가 명확히 드러납니다.
-

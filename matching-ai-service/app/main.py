@@ -8,7 +8,7 @@ from app.scoring import build_fallback_match_result, sort_match_results
 app = FastAPI(
     title="DrumLink Matching AI Service",
     version="0.1.0",
-    description="Local AI-assisted drummer matching service for DrumLink.",
+    description="Gemini API-assisted drummer matching service for DrumLink.",
 )
 
 
@@ -18,9 +18,9 @@ def health() -> HealthResponse:
     return HealthResponse(
         status="UP",
         service=settings.service_name,
-        model=settings.ollama_model,
-        ollama_base_url=settings.ollama_base_url,
-        ollama_available=False,
+        llm_provider=settings.llm_provider,
+        model=settings.gemini_model,
+        gemini_configured=bool(settings.gemini_api_key),
     )
 
 

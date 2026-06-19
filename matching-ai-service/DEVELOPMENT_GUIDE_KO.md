@@ -3,7 +3,7 @@
 최종 작성일: 2026-06-19
 
 이 문서는 `matching-ai-service`의 기술 설계와 개발 계획을 설명합니다.
-이 서비스는 Python 기반 FastAPI sidecar로 만들고, LangGraph, RAG, Ollama Gemma 4를 사용합니다.
+이 서비스는 Python 기반 FastAPI sidecar로 만들고, LangGraph, RAG, Gemini API를 사용합니다.
 
 ## 1. 서비스 역할
 
@@ -16,7 +16,7 @@ AI-assisted matching 결과를 반환합니다.
 * 후보별 rule score 계산
 * 후보별 RAG context 검색
 * LangGraph workflow 실행
-* Ollama Gemma 4 호출
+* Gemini API 호출
 * LLM 응답 JSON 검증
 * 실패 시 fallback 결과 생성
 * Spring Boot가 사용하기 쉬운 응답 JSON 반환
@@ -36,22 +36,20 @@ AI-assisted matching 결과를 반환합니다.
 ```text
 MacBook M4 Pro
 Memory 24GB
-Ollama
-Gemma 4, 우선 gemma4:e4b
+Gemini API key
 Python 3.12 이상 권장
 ```
 
-Ollama 실행 예시:
+Gemini API 설정 예시:
 
 ```bash
-brew install ollama
-brew services start ollama
-ollama pull gemma4:e4b
-ollama run gemma4:e4b "Return a JSON drummer match explanation"
+cp .env.example .env
+# .env에 MATCHING_AI_GEMINI_API_KEY 설정
+uvicorn app.main:app --reload --port 8090
 ```
 
-초기 개발에서는 `gemma4:e4b`를 기본으로 사용합니다.
-더 큰 모델은 품질은 좋아질 수 있지만 응답 속도와 메모리 부담이 커질 수 있습니다.
+초기 개발에서는 `gemini-3.5-flash`를 기본 모델로 사용합니다.
+모델명은 Gemini API 공식 model list를 기준으로 환경 변수에서 교체 가능하게 둡니다.
 
 ## 3. 권장 폴더 구조
 
@@ -87,10 +85,10 @@ matching-ai-service/
 | 파일 | 역할 |
 | --- | --- |
 | `main.py` | FastAPI 앱과 HTTP endpoint |
-| `config.py` | 환경 변수, Ollama URL, 모델명 |
+| `config.py` | 환경 변수, Gemini API key, 모델명 |
 | `schemas.py` | Pydantic request/response schema |
 | `graph.py` | LangGraph workflow 정의 |
-| `llm.py` | Ollama 호출 client |
+| `llm.py` | Gemini API 호출 client |
 | `rag.py` | 문서 chunking, embedding, retrieval |
 | `scoring.py` | deterministic fallback score |
 | `prompts.py` | LLM system/user prompt |
@@ -109,15 +107,45 @@ dependencies = [
   "pydantic",
   "pydantic-settings",
   "httpx",
+  "google-genai",
   "langgraph",
   "langchain-core",
-  "langchain-ollama",
   "chromadb",
   "pytest",
 ]
 ```
 
 초기에는 Chroma를 쓰되, 너무 무겁게 느껴지면 in-memory retrieval 또는 SQLite 기반 저장으로 낮춰도 됩니다.
+
+Gemini API 호출은 우선 Google 공식 Gen AI SDK인 `google-genai`를 사용합니다.
+LangGraph는 workflow orchestration을 담당하고, Gemini API client는 `app/llm.py` 안에 감춥니다.
+
+## 4.1 Gemini API Key 관리
+
+Gemini API key는 절대 Git에 커밋하지 않습니다.
+
+로컬 설정:
+
+```bash
+cd matching-ai-service
+cp .env.example .env
+```
+
+`.env` 예시:
+
+```env
+MATCHING_AI_LLM_PROVIDER=gemini
+MATCHING_AI_GEMINI_API_KEY=발급받은_API_KEY
+MATCHING_AI_GEMINI_MODEL=gemini-3.5-flash
+MATCHING_AI_LLM_TIMEOUT_SECONDS=30
+```
+
+주의:
+
+* `.env`는 Git에 올리지 않습니다.
+* `.env.example`에는 실제 key를 넣지 않습니다.
+* 로그에 API key를 출력하지 않습니다.
+* `/health`는 key 존재 여부만 `gemini_configured`로 알려주고 key 값은 노출하지 않습니다.
 
 ## 5. 실행 방식
 
@@ -150,7 +178,7 @@ curl http://localhost:8090/health
 ```json
 {
   "status": "UP",
-  "model": "gemma4:e4b"
+  "model": "gemini-3.5-flash"
 }
 ```
 
@@ -167,8 +195,9 @@ GET /health
 ```json
 {
   "status": "UP",
-  "model": "gemma4:e4b",
-  "ollamaAvailable": true
+  "llm_provider": "gemini",
+  "model": "gemini-3.5-flash",
+  "gemini_configured": true
 }
 ```
 
@@ -499,7 +528,7 @@ Spring Boot가 Python 서비스에 넘기는 후보 수는 초기에 20명 이�
 
 이유:
 
-* 로컬 LLM 처리 시간이 길어질 수 있습니다.
+* 외부 API 호출 시간이 길어질 수 있습니다.
 * context가 너무 길어지면 품질이 떨어질 수 있습니다.
 * MVP에서는 상위 후보 5명 반환이면 충분합니다.
 
@@ -519,7 +548,9 @@ AI 서비스 내부 에러 유형:
 | --- | --- |
 | 입력 JSON 오류 | 400 |
 | 후보 없음 | 200, 빈 results |
-| Ollama 연결 실패 | fallback result |
+| Gemini API key 없음 | fallback result |
+| Gemini API 연결 실패 | fallback result |
+| Gemini API rate limit | fallback result |
 | LLM timeout | fallback result |
 | LLM JSON 파싱 실패 | repair 1회 후 fallback |
 | LangGraph node 실패 | fallback result |
@@ -561,7 +592,7 @@ Spring Boot 연동 시에는 Python 서비스 500이 발생해도 사용자에�
 ### 14.4 Manual Test
 
 ```bash
-ollama run gemma4:e4b "Return only JSON: {\"status\":\"ok\"}"
+python -m pytest
 uvicorn app.main:app --reload --port 8090
 curl http://localhost:8090/health
 curl -X POST http://localhost:8090/matches/recruit \
@@ -599,13 +630,15 @@ pytest
 * LLM 없이 fallback 결과 반환
 * 샘플 JSON 추가
 
-### Step 4: Ollama 연동
+### Step 4: Gemini API 연동
 
 * `app/llm.py`
-* `OLLAMA_BASE_URL`
-* `OLLAMA_MODEL=gemma4:e4b`
+* `MATCHING_AI_GEMINI_API_KEY`
+* `MATCHING_AI_GEMINI_MODEL=gemini-3.5-flash`
 * timeout 설정
 * mock 가능한 client 구조
+* API key가 없으면 LLM 호출을 건너뛰고 fallback result 반환
+* Gemini structured output을 사용할 수 있으면 Pydantic schema 기반 JSON 응답을 우선 검토
 
 ### Step 5: LLM JSON scoring
 
@@ -668,13 +701,13 @@ AI service는 내부 서비스로 시작합니다.
 
 ## 18. 운영 전 고려 사항
 
-초기 EC2 `t4g.small` 2GB 환경에서는 로컬 LLM 실행을 목표로 하지 않습니다.
+초기 EC2 `t4g.small` 2GB 환경에서는 로컬 LLM 실행 대신 Gemini API 호출 또는 fallback matching을 사용합니다.
 
 운영 선택지:
 
 1. MVP 운영에서는 Spring Boot fallback matching만 사용
-2. 포트폴리오 데모에서는 MacBook 로컬 AI service 사용
-3. 운영 확장 시 별도 LLM 서버 또는 외부 LLM API 사용
+2. 포트폴리오 데모에서는 Gemini API 기반 AI service 사용
+3. 운영 확장 시 Gemini API, 별도 LLM 서버, 또는 다른 LLM provider를 선택 가능하게 유지
 
 따라서 `matching-ai-service`는 처음부터 교체 가능한 sidecar로 설계합니다.
 
@@ -690,4 +723,3 @@ AI service는 내부 서비스로 시작합니다.
 * LLM 호출 성공 시 JSON score/reason 반환
 * LangGraph workflow 테스트 통과
 * Spring Boot 연동용 request/response 계약 확정
-

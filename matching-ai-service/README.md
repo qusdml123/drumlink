@@ -1,6 +1,6 @@
 # DrumLink Matching AI Service
 
-DrumLink의 LLM/RAG/LangGraph 기반 드러머 매칭을 담당할 Python sidecar 서비스입니다.
+DrumLink의 Gemini API/RAG/LangGraph 기반 드러머 매칭을 담당할 Python sidecar 서비스입니다.
 
 현재 단계:
 
@@ -30,6 +30,12 @@ Optional local environment file:
 cp .env.example .env
 ```
 
+`.env`에 발급받은 Gemini API key를 설정합니다.
+
+```env
+MATCHING_AI_GEMINI_API_KEY=your-api-key
+```
+
 ## Test
 
 ```bash
@@ -55,9 +61,9 @@ Expected response:
 {
   "status": "UP",
   "service": "drumlink-matching-ai-service",
-  "model": "gemma4:e4b",
-  "ollama_base_url": "http://localhost:11434",
-  "ollama_available": false
+  "llm_provider": "gemini",
+  "model": "gemini-3.5-flash",
+  "gemini_configured": false
 }
 ```
 

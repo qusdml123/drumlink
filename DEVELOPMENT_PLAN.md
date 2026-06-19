@@ -529,12 +529,11 @@ The original MVP plan used only a rule-based score. The updated direction is to
 build an LLM/RAG-assisted matching feature, starting with a local proof of
 concept on a MacBook M4 Pro 24GB.
 
-Local AI stack:
+AI stack:
 
 ```text
-Ollama
-Gemma 4, preferably gemma4:e4b for local iteration
 Python FastAPI sidecar
+Gemini API, default model gemini-3.5-flash
 LangGraph for workflow orchestration
 Local vector store for RAG, such as Chroma or SQLite-backed storage
 ```
@@ -605,7 +604,8 @@ For the MVP portfolio version:
 * Spring Boot calls the AI service over HTTP for match generation.
 * If the AI service is unavailable, Spring Boot returns deterministic fallback
   matches.
-* Do not run the local LLM on the initial 2GB EC2 deployment target.
+* Do not run a local LLM on the initial 2GB EC2 deployment target.
+* Keep the Gemini API key in environment variables only.
 
 The deterministic fallback score belongs in `drumlink-domain`.
 The LangGraph/RAG orchestration belongs in the Python AI matching service.
@@ -868,7 +868,7 @@ feat: add posts and comments
 ### Phase 10: Search and Matching
 
 Goal: Implement the main differentiator of DrumLink using a hybrid matching
-architecture: deterministic backend filtering plus local LLM/RAG scoring.
+architecture: deterministic backend filtering plus Gemini API/RAG scoring.
 
 Tasks:
 
@@ -878,7 +878,8 @@ Tasks:
 * Add deterministic fallback matching logic in `drumlink-domain`
 * Add matching reasons for fallback scoring
 * Create a local AI matching service, for example `matching-ai-service/`
-* Run Gemma 4 locally through Ollama, preferably `gemma4:e4b` for iteration
+* Configure Gemini API access through environment variables
+* Use `gemini-3.5-flash` as the first default model unless changed later
 * Add a FastAPI endpoint for AI-assisted recruitment matching
 * Add LangGraph workflow nodes:
   * load recruitment post context
@@ -897,7 +898,6 @@ Tasks:
 Expected verification:
 
 ```bash
-ollama run gemma4:e4b "Return a JSON drummer match explanation"
 cd matching-ai-service
 python -m pytest
 uvicorn app.main:app --reload

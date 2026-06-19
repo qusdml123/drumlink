@@ -12,6 +12,6 @@ def test_health_returns_service_status():
     body = response.json()
     assert body["status"] == "UP"
     assert body["service"] == "drumlink-matching-ai-service"
-    assert body["model"] == "gemma4:e4b"
-    assert body["ollama_base_url"] == "http://localhost:11434"
-    assert body["ollama_available"] is False
+    assert body["llm_provider"] == "gemini"
+    assert body["model"] == "gemini-3.5-flash"
+    assert body["gemini_configured"] is False
