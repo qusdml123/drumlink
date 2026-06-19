@@ -18,7 +18,6 @@ import com.drumlink.domain.auth.RefreshTokenRepository;
 import com.drumlink.domain.user.OAuthProvider;
 import com.drumlink.domain.user.User;
 import com.drumlink.domain.user.UserRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 class AuthTokenServiceTest {
 
@@ -39,7 +38,7 @@ class AuthTokenServiceTest {
         InMemoryUserRepository userRepository = new InMemoryUserRepository(user);
         refreshTokenRepository = new InMemoryRefreshTokenRepository();
         authTokenService = new AuthTokenService(
-                new JwtTokenProvider(jwtProperties, new ObjectMapper()),
+                new JwtTokenProvider(jwtProperties),
                 refreshTokenRepository,
                 userRepository
         );
