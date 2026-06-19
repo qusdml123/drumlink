@@ -261,7 +261,7 @@ The MVP includes:
 * Band drummer recruitment posts
 * Comments
 * Search and filters
-* Rule-based drummer matching for recruitment posts
+* LLM/RAG-assisted drummer matching for recruitment posts
 * React frontend calling backend APIs through `/api`
 * PostgreSQL through Docker Compose
 * Nginx reverse proxy configuration for deployment
@@ -274,8 +274,8 @@ Do not implement these unless explicitly requested:
 * Notifications
 * Payment
 * Complex image upload pipeline
-* AI recommendation
-* Vector search
+* Fully automated AI agent actions
+* Production-grade vector search cluster
 * Elasticsearch
 * Redis
 * Kafka
@@ -375,7 +375,7 @@ backend/
 * Enums
 * Domain methods
 * Repository interfaces
-* Matching score calculation logic
+* Deterministic matching primitives and fallback scoring logic
 
 `drumlink-infra`:
 
@@ -521,11 +521,53 @@ Recommended indexes:
 * `drummer_profiles(region)`
 * `recruit_posts(recruitment_status)`
 
-## 10. Matching Rule
+## 10. LLM/RAG Matching Direction
 
-The MVP matching feature is rule-based.
+The matching feature is the main differentiator of DrumLink.
 
-Initial scoring:
+The original MVP plan used only a rule-based score. The updated direction is to
+build an LLM/RAG-assisted matching feature, starting with a local proof of
+concept on a MacBook M4 Pro 24GB.
+
+Local AI stack:
+
+```text
+Ollama
+Gemma 4, preferably gemma4:e4b for local iteration
+Python FastAPI sidecar
+LangGraph for workflow orchestration
+Local vector store for RAG, such as Chroma or SQLite-backed storage
+```
+
+The first implementation should not let the LLM perform unrestricted search.
+Use deterministic backend filtering first, then let the LLM evaluate a small
+candidate set.
+
+Recommended matching flow:
+
+```text
+Recruit post
+  -> Structured DB prefilter
+  -> Candidate drummer profiles
+  -> Retrieve relevant profile/recruit text context
+  -> LangGraph scoring workflow
+  -> JSON schema validation
+  -> Deterministic fallback score if AI fails
+  -> Sorted match results
+```
+
+Structured prefilter signals:
+
+```text
+Public profile only
+Region
+Genre
+Available day
+Career years
+Recruitment status
+```
+
+The deterministic fallback score should remain simple:
 
 ```text
 Region match: +30
@@ -534,7 +576,15 @@ Available day match: +20
 Career condition satisfied: +20
 ```
 
-Return results sorted by score descending.
+RAG should focus on unstructured text fields:
+
+* Drummer profile introduction
+* Drummer self-PR post content
+* Recruitment post content
+* Band description fields when added later
+* Performance or portfolio links metadata when added later
+
+LLM output must be constrained to a validated JSON structure.
 
 Each result should include:
 
@@ -545,8 +595,20 @@ Each result should include:
 * Career years
 * Matching score
 * Matching reasons
+* AI confidence or explanation quality indicator, if practical
+* Fallback flag when deterministic scoring was used
 
-The matching score calculation belongs in `drumlink-domain`.
+For the MVP portfolio version:
+
+* Spring Boot remains the primary backend.
+* The AI matching workflow can live in a separate local Python service.
+* Spring Boot calls the AI service over HTTP for match generation.
+* If the AI service is unavailable, Spring Boot returns deterministic fallback
+  matches.
+* Do not run the local LLM on the initial 2GB EC2 deployment target.
+
+The deterministic fallback score belongs in `drumlink-domain`.
+The LangGraph/RAG orchestration belongs in the Python AI matching service.
 
 ## 11. Development Phases
 
@@ -805,28 +867,50 @@ feat: add posts and comments
 
 ### Phase 10: Search and Matching
 
-Goal: Implement the main differentiator of DrumLink.
+Goal: Implement the main differentiator of DrumLink using a hybrid matching
+architecture: deterministic backend filtering plus local LLM/RAG scoring.
 
 Tasks:
 
 * Add profile filters
 * Add post filters
 * Add recruitment status filter
-* Add `MatchingScoreCalculator` in `drumlink-domain`
-* Add matching reasons
+* Add deterministic fallback matching logic in `drumlink-domain`
+* Add matching reasons for fallback scoring
+* Create a local AI matching service, for example `matching-ai-service/`
+* Run Gemma 4 locally through Ollama, preferably `gemma4:e4b` for iteration
+* Add a FastAPI endpoint for AI-assisted recruitment matching
+* Add LangGraph workflow nodes:
+  * load recruitment post context
+  * load candidate profile context
+  * retrieve relevant text snippets
+  * score candidates with the LLM
+  * validate JSON output
+  * fallback to deterministic score on failure
+* Add local vector storage for RAG over profile and post text
+* Add Spring Boot integration client for the AI matching service
 * Add `GET /api/recruits/{recruitPostId}/matches`
-* Add unit tests for matching score logic
+* Return deterministic fallback results when the AI service is unavailable
+* Add tests for fallback matching logic
+* Add contract/sample tests for the AI matching JSON response
 
 Expected verification:
 
 ```bash
+ollama run gemma4:e4b "Return a JSON drummer match explanation"
+cd matching-ai-service
+python -m pytest
+uvicorn app.main:app --reload
+
+cd backend
+./gradlew test
 GET /api/recruits/{recruitPostId}/matches
 ```
 
 Suggested commit:
 
 ```text
-feat: add drummer matching score
+feat: add llm rag drummer matching poc
 ```
 
 ### Phase 11: Frontend MVP Screens
@@ -948,7 +1032,8 @@ Follow these rules during implementation:
 * Add validation annotations to request DTOs.
 * Use transaction boundaries in service classes.
 * Keep controllers thin.
-* Put matching score logic in the domain module.
+* Keep deterministic fallback scoring in the domain module.
+* Keep LLM/RAG orchestration in the AI matching service.
 * Use a consistent API response format.
 * Add global exception handling.
 * Kakao OAuth2 login is used for MVP authentication.
