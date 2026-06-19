@@ -42,6 +42,13 @@ out/
 frontend/node_modules/
 frontend/dist/
 
+### Python ###
+matching-ai-service/.venv/
+matching-ai-service/.pytest_cache/
+matching-ai-service/*.egg-info/
+matching-ai-service/**/*.pyc
+matching-ai-service/**/__pycache__/
+
 ### Environment ###
 .env
 .env.*
