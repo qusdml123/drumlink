@@ -11,6 +11,7 @@ DrumLink의 LLM provider 추상화, Gemini API, RAG, LangGraph 기반 드러머 
 - Step 5 LLM JSON scoring 연결 완료
 - Step 6 in-memory keyword RAG v1 완료
 - Step 7 LangGraph workflow 구조화 완료
+- Step 8 Spring Boot 연동 계약/백엔드 client 준비 완료
 
 ## Local Setup
 
@@ -122,3 +123,11 @@ route_recruitment_status
   -> score_with_llm
   -> build_response
 ```
+
+Spring Boot 연동:
+
+- Backend endpoint: `GET /api/recruits/{recruitPostId}/matches`
+- Backend endpoint authentication: 로그인 필요
+- Backend -> AI service: `POST /matches/recruit`
+- Local/one-EC2 default AI service URL: `http://localhost:8090`
+- AI service unavailable: Spring Boot backend fallback matching 사용

@@ -707,6 +707,12 @@ pytest
 * timeout/fallback 정책 정리
 * request/response sample 고정
 * backend client 구현으로 이동
+* 현재 구현 상태: `documents/matching-ai-service-api-contract-ko.md`에 계약을 정리했습니다.
+* Spring Boot `drumlink-api`에 `MatchingAiClient`, `MatchingService`, `MatchingController`를 추가했습니다.
+* Backend endpoint는 `GET /api/recruits/{recruitPostId}/matches`입니다.
+* 추천 목록 API는 로그인한 사용자만 호출할 수 있습니다.
+* 한 EC2 배포 전제에서는 Spring Boot가 `http://localhost:8090`으로 Python AI service를 호출합니다.
+* Python AI service 장애/timeout/비활성화 시 Spring Boot backend fallback matching을 반환합니다.
 
 ## 16. 로깅과 관측성
 

@@ -609,6 +609,9 @@ For the MVP portfolio version:
 * Keep the Gemini API key in environment variables only.
 * Keep LLM calls behind a provider interface so local LLM providers such as
   Ollama can be added later without changing RAG or LangGraph workflow code.
+* On the initial one-EC2 deployment, keep the AI matching service internal and
+  let Spring Boot call it through `http://localhost:8090` or the equivalent
+  container network address.
 
 The deterministic fallback score belongs in `drumlink-domain`.
 The LangGraph/RAG orchestration belongs in the Python AI matching service.
@@ -896,6 +899,8 @@ Tasks:
 * Add local vector storage for RAG over profile and post text
 * Add Spring Boot integration client for the AI matching service
 * Add `GET /api/recruits/{recruitPostId}/matches`
+* Require authentication for match recommendation results, even when recruit
+  post reads are public
 * Return deterministic fallback results when the AI service is unavailable
 * Add tests for fallback matching logic
 * Add contract/sample tests for the AI matching JSON response
