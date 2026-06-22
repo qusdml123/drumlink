@@ -131,3 +131,9 @@ Spring Boot 연동:
 - Backend -> AI service: `POST /matches/recruit`
 - Local/one-EC2 default AI service URL: `http://localhost:8090`
 - AI service unavailable: Spring Boot backend fallback matching 사용
+
+Docker Compose 배포:
+
+- 단일 EC2 배포 문서: `documents/single-ec2-docker-deployment-ko.md`
+- Container URL: `http://matching-ai-service:8090`
+- External port: 열지 않음. Spring Boot 내부 호출만 허용

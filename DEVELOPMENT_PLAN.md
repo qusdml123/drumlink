@@ -612,6 +612,8 @@ For the MVP portfolio version:
 * On the initial one-EC2 deployment, keep the AI matching service internal and
   let Spring Boot call it through `http://localhost:8090` or the equivalent
   container network address.
+* In Docker Compose, use `http://matching-ai-service:8090` from the backend
+  container and do not publish the Python AI service port externally.
 
 The deterministic fallback score belongs in `drumlink-domain`.
 The LangGraph/RAG orchestration belongs in the Python AI matching service.
@@ -965,6 +967,15 @@ Tasks:
 * Add frontend Dockerfile if needed for build stage
 * Add production-oriented Docker Compose
 * Add JVM memory options
+
+Current implementation note:
+
+* Docker Compose runs `nginx`, `frontend`, `backend`, `matching-ai-service`, and `postgres` on one host.
+* Only `nginx` is externally published by default.
+* The default Nginx config listens on HTTP `80` so the stack can start without a certificate.
+* `backend`, `matching-ai-service`, `postgres`, and `frontend` communicate through the internal Compose network.
+* Spring Boot calls the AI matching service with `http://matching-ai-service:8090` in Docker Compose.
+* Before real production use, add a domain-based HTTPS server block, open `443:443`, issue/renew Let's Encrypt certificates, and set `JWT_COOKIE_SECURE=true`.
 
 Expected verification:
 
