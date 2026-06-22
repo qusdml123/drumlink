@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from app.ai_scoring import score_matches_with_llm
 from app.config import get_settings
 from app.llm import create_llm_client
+from app.rag import InMemoryKeywordRetriever, attach_retrieved_evidence
 from app.schemas import HealthResponse, RecruitMatchRequest, RecruitMatchResponse
 from app.scoring import build_fallback_match_result, sort_match_results
 
@@ -44,6 +45,15 @@ async def match_recruitment(request: RecruitMatchRequest) -> RecruitMatchRespons
         build_fallback_match_result(request.recruit_post, candidate)
         for candidate in request.candidates
     ]
+    evidence_by_profile_id = {}
+
+    if request.options.use_rag:
+        retriever = InMemoryKeywordRetriever()
+        evidence_by_profile_id = retriever.retrieve(request)
+        fallback_results = attach_retrieved_evidence(fallback_results, evidence_by_profile_id)
+    else:
+        warnings.append("use_rag=false 요청으로 retrieval은 실행하지 않았습니다.")
+
     results = fallback_results
 
     if not request.options.use_llm:
@@ -60,13 +70,11 @@ async def match_recruitment(request: RecruitMatchRequest) -> RecruitMatchRespons
                     request=request,
                     fallback_results=fallback_results,
                     llm_client=llm_client,
+                    evidence_by_profile_id=evidence_by_profile_id,
                 )
                 warnings.extend(llm_warnings)
             except Exception as exc:
                 warnings.append(f"LLM scoring 실패로 fallback scoring을 사용했습니다: {exc}")
-
-    if not request.options.use_rag:
-        warnings.append("use_rag=false 요청으로 retrieval은 실행하지 않았습니다.")
 
     sorted_results = sort_match_results(results, request.options.limit)
 

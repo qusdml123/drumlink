@@ -264,6 +264,9 @@ RAG 검색 대상:
 * 초기 매칭 품질에는 프로필과 PR 게시글이 더 중요합니다.
 * 댓글까지 포함하면 개인정보/평판성 데이터 처리 기준이 복잡해질 수 있습니다.
 
+초기 구현은 별도 vector DB 없이 in-memory keyword retrieval로 시작합니다.
+Chroma와 PostgreSQL pgvector 선택 기준은 루트 `documents/rag-vector-db-strategy-ko.md`에 별도 기록합니다.
+
 ## 9. LangGraph의 역할
 
 LangGraph는 AI 매칭 과정을 단계별 workflow로 관리합니다.

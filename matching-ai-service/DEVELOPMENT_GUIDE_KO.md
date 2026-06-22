@@ -411,6 +411,7 @@ flowchart TD
 ## 9. RAG 설계
 
 초기 RAG는 후보별 작은 문서 집합에서 검색하는 방식으로 시작합니다.
+현재 구현은 `app/rag.py`의 in-memory keyword retrieval입니다.
 
 문서 생성 대상:
 
@@ -444,15 +445,22 @@ retrieval query:
 모집글 제목 + 모집글 내용 + 장르 + 원하는 성향 + 활동 목표
 ```
 
-검색 결과는 후보별 상위 3~5개 evidence로 제한합니다.
+검색 결과는 후보별 상위 2개 evidence로 제한합니다.
 
-초기 PoC에서는 다음 둘 중 하나로 시작할 수 있습니다.
+현재 구현 상태:
 
-1. 단순 keyword retrieval
-2. Chroma 기반 vector retrieval
+* `RetrievalDocument`로 후보 프로필/관련 게시글을 문서화합니다.
+* `InMemoryKeywordRetriever`가 모집글 기반 query와 후보 문서의 token overlap을 계산합니다.
+* `retrieved_evidence`를 `/matches/recruit` 응답과 LLM prompt에 포함합니다.
+* 별도 vector DB는 아직 사용하지 않습니다.
 
-처음부터 embedding 품질에 너무 많은 시간을 쓰지 않고,
-LangGraph와 LLM JSON 응답 안정화부터 검증합니다.
+vector DB 선택은 다음 단계에서 다시 판단합니다.
+
+* Chroma: 로컬 RAG 실험과 빠른 PoC에 유리합니다.
+* PostgreSQL pgvector: 이미 PostgreSQL을 사용 중인 DrumLink 운영 구조와 데이터 일관성 측면에서 유리합니다.
+* MVP 운영 전까지는 `Retriever` 추상화를 유지하고 저장소 구현만 교체할 수 있게 둡니다.
+
+처음부터 embedding 품질에 너무 많은 시간을 쓰지 않고, LangGraph와 LLM JSON 응답 안정화부터 검증합니다.
 
 ## 10. LLM Prompt 설계
 
@@ -682,6 +690,8 @@ pytest
 * candidate documents 생성
 * keyword retrieval 또는 Chroma retrieval
 * retrieved evidence를 LLM prompt에 포함
+* 현재 구현 상태: `app/rag.py`에서 in-memory keyword retrieval을 수행합니다.
+* Chroma/pgvector 선택 기준은 `documents/rag-vector-db-strategy-ko.md`에 기록합니다.
 
 ### Step 7: LangGraph 도입
 

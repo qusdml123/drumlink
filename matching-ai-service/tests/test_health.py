@@ -1,9 +1,19 @@
 from fastapi.testclient import TestClient
 
+from app.llm import LlmProviderStatus
 from app.main import app
 
 
-def test_health_returns_service_status():
+def test_health_returns_service_status(monkeypatch):
+    class FakeLlmClient:
+        def status(self):
+            return LlmProviderStatus(
+                provider="gemini",
+                model="gemini-3.5-flash",
+                configured=False,
+            )
+
+    monkeypatch.setattr("app.main.create_llm_client", lambda settings: FakeLlmClient())
     client = TestClient(app)
 
     response = client.get("/health")

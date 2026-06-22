@@ -1,10 +1,10 @@
 import json
-from typing import Dict, List, Tuple
+from typing import Dict, List, Mapping, Optional, Tuple
 
 from pydantic import BaseModel, Field, ValidationError
 
 from app.llm import LlmClient
-from app.schemas import Confidence, MatchResult, RecruitMatchRequest
+from app.schemas import Confidence, Evidence, MatchResult, RecruitMatchRequest
 
 LLM_SCORE_WEIGHT = 0.4
 RULE_SCORE_WEIGHT = 0.6
@@ -32,8 +32,9 @@ async def score_matches_with_llm(
     request: RecruitMatchRequest,
     fallback_results: List[MatchResult],
     llm_client: LlmClient,
+    evidence_by_profile_id: Optional[Mapping[int, List[Evidence]]] = None,
 ) -> Tuple[List[MatchResult], List[str]]:
-    prompt = build_matching_prompt(request, fallback_results)
+    prompt = build_matching_prompt(request, fallback_results, evidence_by_profile_id)
     raw_response = await llm_client.generate_structured(
         prompt=prompt,
         response_schema=LlmMatchResponsePayload.model_json_schema(),
@@ -71,7 +72,9 @@ async def score_matches_with_llm(
 def build_matching_prompt(
     request: RecruitMatchRequest,
     fallback_results: List[MatchResult],
+    evidence_by_profile_id: Optional[Mapping[int, List[Evidence]]] = None,
 ) -> str:
+    evidence_by_profile_id = evidence_by_profile_id or {}
     fallback_by_profile_id: Dict[int, MatchResult] = {
         result.profile_id: result for result in fallback_results
     }
@@ -100,6 +103,10 @@ def build_matching_prompt(
                 "fallback_reasons": fallback.reasons if fallback else [],
                 "fallback_risks": fallback.risks if fallback else [],
                 "missing_information": fallback.missing_information if fallback else [],
+                "retrieved_evidence": [
+                    evidence.model_dump()
+                    for evidence in evidence_by_profile_id.get(candidate.profile_id, [])
+                ],
             }
         )
 
@@ -118,6 +125,7 @@ def build_matching_prompt(
             "reasons": "Concrete positive evidence from the input.",
             "risks": "Potential mismatch or uncertainty.",
             "missing_information": "Useful information that is absent.",
+            "retrieved_evidence": "Use retrieved evidence first. Do not invent facts outside input evidence.",
         },
     }
     return json.dumps(payload, ensure_ascii=False)
