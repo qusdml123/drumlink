@@ -10,6 +10,7 @@ DrumLink의 LLM provider 추상화, Gemini API, RAG, LangGraph 기반 드러머 
 - Step 4 LLM provider 추상화 완료
 - Step 5 LLM JSON scoring 연결 완료
 - Step 6 in-memory keyword RAG v1 완료
+- Step 7 LangGraph workflow 구조화 완료
 
 ## Local Setup
 
@@ -63,6 +64,7 @@ pytest
 - LLM 실패 시 fallback 유지
 - in-memory keyword RAG
 - retrieved evidence 응답 포함
+- LangGraph workflow node
 - fallback rule score
 - fallback reasons/risks/missing information
 - match result sorting
@@ -110,3 +112,13 @@ curl -X POST http://localhost:8090/matches/recruit \
 - 검색 대상: 후보 프로필 요약, 후보 관련 PR/공연 게시글
 - 검색 결과: 후보별 최대 2개 evidence
 - 추후 Chroma 또는 PostgreSQL pgvector로 교체할 수 있도록 retriever를 분리
+
+현재 LangGraph workflow:
+
+```text
+route_recruitment_status
+  -> handle_closed_recruitment 또는 calculate_rule_scores
+  -> retrieve_evidence
+  -> score_with_llm
+  -> build_response
+```

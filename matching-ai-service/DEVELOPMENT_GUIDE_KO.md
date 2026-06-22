@@ -67,7 +67,10 @@ matching-ai-service/
 │   ├── main.py
 │   ├── config.py
 │   ├── schemas.py
-│   ├── graph.py
+│   ├── graph/
+│   │   ├── state.py
+│   │   ├── nodes.py
+│   │   └── workflow.py
 │   ├── llm/
 │   │   ├── base.py
 │   │   ├── factory.py
@@ -92,7 +95,7 @@ matching-ai-service/
 | `main.py` | FastAPI 앱과 HTTP endpoint |
 | `config.py` | 환경 변수, provider, Gemini/Ollama 모델명 |
 | `schemas.py` | Pydantic request/response schema |
-| `graph.py` | LangGraph workflow 정의 |
+| `graph/` | LangGraph state, node, workflow 정의 |
 | `llm/` | 공통 LLM client 인터페이스와 provider 구현체 |
 | `rag.py` | 문서 chunking, embedding, retrieval |
 | `scoring.py` | deterministic fallback score |
@@ -367,15 +370,13 @@ MatchResult
 
 ## 8. LangGraph Workflow 설계
 
-초기 graph node:
+현재 graph node:
 
 ```text
-validate_input
-  -> prepare_candidate_documents
-  -> retrieve_context
-  -> calculate_rule_scores
+route_recruitment_status
+  -> handle_closed_recruitment 또는 calculate_rule_scores
+  -> retrieve_evidence
   -> score_with_llm
-  -> validate_llm_output
   -> build_response
 ```
 
@@ -383,29 +384,26 @@ validate_input
 
 ```text
 score_with_llm 실패
-  -> fallback_to_rule_score
+  -> 기존 fallback result 유지
   -> build_response
 
 validate_llm_output 실패
-  -> repair_once
-  -> 실패하면 fallback_to_rule_score
+  -> LLM scoring 실패 warning 추가
+  -> 기존 fallback result 유지
 ```
 
 Mermaid 개념도:
 
 ```mermaid
 flowchart TD
-    A["Validate input"] --> B["Prepare candidate documents"]
-    B --> C["Retrieve context"]
-    C --> D["Calculate rule scores"]
+    A["Route recruitment status"] --> B["Handle closed recruitment"]
+    A --> C["Calculate rule scores"]
+    B --> F["Build response"]
+    C --> D["Retrieve evidence"]
     D --> E["Score with LLM"]
-    E --> F["Validate JSON output"]
-    F --> G["Build response"]
-    E --> H["Fallback to rule score"]
-    F --> I["Repair once"]
-    I --> G
-    I --> H
-    H --> G
+    E --> F
+    E --> G["Keep fallback results on failure"]
+    G --> F
 ```
 
 ## 9. RAG 설계
@@ -699,6 +697,9 @@ pytest
 * node 분리
 * 실패 edge 처리
 * graph test
+* 현재 구현 상태: `app/graph/` 패키지로 state, nodes, workflow를 분리했습니다.
+* `/matches/recruit`는 `run_recruit_matching_workflow`만 호출합니다.
+* graph 테스트는 `tests/test_graph_workflow.py`에서 확인합니다.
 
 ### Step 8: Spring Boot 연동 준비
 
