@@ -43,12 +43,33 @@ MATCHING_AI_GEMINI_API_KEY=your-api-key
 MATCHING_AI_GEMINI_MODEL=gemini-3.5-flash
 ```
 
-추후 로컬 LLM으로 전환할 때는 provider와 로컬 모델 설정만 바꿉니다.
+Gemini quota를 다 썼거나 외부 API 없이 테스트하려면 Ollama 로컬 LLM으로 전환합니다.
+
+macOS 로컬 설치 예시:
+
+```bash
+brew install ollama
+brew services start ollama
+ollama pull gemma3:4b
+ollama list
+```
+
+matching-ai-service를 호스트에서 직접 실행한다면 provider와 로컬 모델 설정만 바꿉니다.
 
 ```env
 MATCHING_AI_LLM_PROVIDER=ollama
 MATCHING_AI_OLLAMA_BASE_URL=http://localhost:11434
 MATCHING_AI_OLLAMA_MODEL=gemma3:4b
+MATCHING_AI_LLM_TIMEOUT_SECONDS=60
+```
+
+matching-ai-service를 Docker Compose 컨테이너로 실행하고 Ollama는 호스트 머신에서 실행한다면 컨테이너 안의 `localhost`는 컨테이너 자신을 가리키므로 다음처럼 설정합니다.
+
+```env
+MATCHING_AI_LLM_PROVIDER=ollama
+MATCHING_AI_OLLAMA_BASE_URL=http://host.docker.internal:11434
+MATCHING_AI_OLLAMA_MODEL=gemma3:4b
+MATCHING_AI_LLM_TIMEOUT_SECONDS=60
 ```
 
 ## Test
@@ -82,9 +103,9 @@ Expected response:
 {
   "status": "UP",
   "service": "drumlink-matching-ai-service",
-  "llm_provider": "gemini",
-  "model": "gemini-3.5-flash",
-  "llm_configured": false
+  "llm_provider": "ollama",
+  "model": "gemma3:4b",
+  "llm_configured": true
 }
 ```
 

@@ -42,7 +42,10 @@ class OllamaLlmClient:
             "model": self.model,
             "prompt": prompt,
             "stream": False,
-            "format": dict(response_schema),
+            "format": "json",
+            "options": {
+                "temperature": 0,
+            },
         }
         async with httpx.AsyncClient(timeout=self._timeout_seconds) as client:
             response = await client.post(f"{self._base_url}/api/generate", json=payload)

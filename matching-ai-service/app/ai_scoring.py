@@ -34,6 +34,14 @@ async def score_matches_with_llm(
     llm_client: LlmClient,
     evidence_by_profile_id: Optional[Mapping[int, List[Evidence]]] = None,
 ) -> Tuple[List[MatchResult], List[str]]:
+    if getattr(llm_client, "provider", "") == "ollama":
+        return await _score_matches_with_ollama(
+            request=request,
+            fallback_results=fallback_results,
+            llm_client=llm_client,
+            evidence_by_profile_id=evidence_by_profile_id,
+        )
+
     prompt = build_matching_prompt(request, fallback_results, evidence_by_profile_id)
     raw_response = await llm_client.generate_structured(
         prompt=prompt,
@@ -67,6 +75,87 @@ async def score_matches_with_llm(
         )
 
     return merged_results, warnings
+
+
+async def _score_matches_with_ollama(
+    request: RecruitMatchRequest,
+    fallback_results: List[MatchResult],
+    llm_client: LlmClient,
+    evidence_by_profile_id: Optional[Mapping[int, List[Evidence]]] = None,
+) -> Tuple[List[MatchResult], List[str]]:
+    evidence_by_profile_id = evidence_by_profile_id or {}
+    candidate_by_profile_id = {
+        candidate.profile_id: candidate for candidate in request.candidates
+    }
+    merged_results: List[MatchResult] = []
+    warnings: List[str] = []
+
+    for fallback in fallback_results:
+        candidate = candidate_by_profile_id.get(fallback.profile_id)
+        if candidate is None:
+            merged_results.append(fallback)
+            continue
+
+        single_request = request.model_copy(update={"candidates": [candidate]})
+        single_evidence = {
+            candidate.profile_id: evidence_by_profile_id.get(candidate.profile_id, [])
+        }
+        prompt = build_matching_prompt(single_request, [fallback], single_evidence)
+
+        try:
+            raw_response = await llm_client.generate_structured(
+                prompt=prompt,
+                response_schema=LlmMatchResponsePayload.model_json_schema(),
+            )
+        except Exception as exc:
+            merged_results.append(fallback)
+            warnings.append(
+                f"profile_id={fallback.profile_id} LLM scoring 실패로 fallback scoring을 유지했습니다: {exc}"
+            )
+            continue
+
+        llm_match = _extract_llm_match(raw_response, fallback.profile_id)
+        if llm_match is None:
+            merged_results.append(fallback)
+            warnings.append(
+                f"profile_id={fallback.profile_id} LLM 응답이 없어 fallback scoring을 유지했습니다."
+            )
+            continue
+
+        merged_results.append(merge_llm_result(fallback, llm_match))
+
+    return merged_results, warnings
+
+
+def _extract_llm_match(
+    raw_response: Mapping[str, object],
+    profile_id: int,
+) -> Optional[LlmMatchItem]:
+    if "profile_id" in raw_response:
+        try:
+            item = LlmMatchItem.model_validate(raw_response)
+        except ValidationError:
+            item = None
+        if item is not None and item.profile_id == profile_id:
+            return item
+
+    raw_matches = raw_response.get("matches")
+    if not isinstance(raw_matches, list):
+        return None
+
+    for raw_match in raw_matches:
+        if not isinstance(raw_match, Mapping):
+            continue
+
+        try:
+            item = LlmMatchItem.model_validate(raw_match)
+        except ValidationError:
+            continue
+
+        if item.profile_id == profile_id:
+            return item
+
+    return None
 
 
 def build_matching_prompt(
@@ -110,14 +199,23 @@ def build_matching_prompt(
             }
         )
 
-    payload = {
-        "instruction": (
-            "You are scoring drummer candidates for a band recruitment post. "
-            "Return only JSON matching the provided schema. "
-            "Do not invent facts that are not present in the input. "
-            "Use Korean for summary, reasons, risks, and missing_information."
-        ),
+    expected_profile_ids = [candidate.profile_id for candidate in request.candidates]
+    output_shape = {
+        "matches": [
+            {
+                "profile_id": "candidate profile_id",
+                "ai_score": "integer from 0 to 100",
+                "confidence": "HIGH, MEDIUM, or LOW",
+                "summary": "Korean one-sentence assessment",
+                "reasons": ["Korean positive evidence from the input"],
+                "risks": ["Korean mismatch or uncertainty from the input"],
+                "missing_information": ["Korean useful missing information"],
+            }
+        ]
+    }
+    input_payload = {
         "recruit_post": request.recruit_post.model_dump(),
+        "expected_profile_ids": expected_profile_ids,
         "candidates": candidates,
         "scoring_rules": {
             "ai_score": "0 to 100",
@@ -128,7 +226,21 @@ def build_matching_prompt(
             "retrieved_evidence": "Use retrieved evidence first. Do not invent facts outside input evidence.",
         },
     }
-    return json.dumps(payload, ensure_ascii=False)
+    return "\n".join(
+        [
+            "You are scoring drummer candidates for a band recruitment post.",
+            "Return only valid JSON. Do not include markdown fences or prose outside JSON.",
+            "Return exactly one matches item for every profile_id in expected_profile_ids.",
+            "Even when a candidate is a weak fit, include that candidate with a low ai_score.",
+            "Never omit candidates. Do not invent facts that are not present in the input.",
+            "For each match item, use only that candidate's own fields, fallback text, and retrieved evidence.",
+            "Use Korean for summary, reasons, risks, and missing_information.",
+            "OUTPUT JSON SHAPE:",
+            json.dumps(output_shape, ensure_ascii=False),
+            "INPUT JSON:",
+            json.dumps(input_payload, ensure_ascii=False),
+        ]
+    )
 
 
 def merge_llm_result(
