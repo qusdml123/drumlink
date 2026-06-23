@@ -1,13 +1,14 @@
 import { type FormEvent, useEffect, useState } from 'react';
 
 import type { AuthState } from '../auth/types';
-import { fetchJson, formatApiError } from '../../shared/api/client';
+import { formatApiError } from '../../shared/api/client';
 import { postCategories } from '../../shared/constants/options';
 import type { PostCategory } from '../../shared/types/domain';
 import type { SaveState } from '../../shared/types/ui';
+import { createPost, fetchPosts, type PostSearchFilters } from './api';
 import { PostCreateForm } from './PostCreateForm';
 import { PostList } from './PostList';
-import type { PostListState, PostPayload, PostResponse } from './types';
+import type { PostListState, PostPayload } from './types';
 
 export function PostsPage({ auth }: { auth: AuthState }) {
   const [postState, setPostState] = useState<PostListState>({ status: 'loading' });
@@ -19,20 +20,11 @@ export function PostsPage({ auth }: { auth: AuthState }) {
     void loadPosts();
   }, []);
 
-  async function loadPosts(filters = { category: categoryFilter, region: regionFilter }) {
+  async function loadPosts(filters: PostSearchFilters = { category: categoryFilter, region: regionFilter }) {
     setPostState({ status: 'loading' });
 
     try {
-      const params = new URLSearchParams();
-      if (filters.category) {
-        params.set('category', filters.category);
-      }
-      if (filters.region.trim()) {
-        params.set('region', filters.region.trim());
-      }
-
-      const query = params.size > 0 ? `?${params.toString()}` : '';
-      const response = await fetchJson<PostResponse[]>(`/api/posts${query}`);
+      const response = await fetchPosts(filters);
       setPostState({ status: 'loaded', posts: response.data ?? [] });
     } catch (error) {
       setPostState({
@@ -42,14 +34,11 @@ export function PostsPage({ auth }: { auth: AuthState }) {
     }
   }
 
-  async function createPost(payload: PostPayload) {
+  async function submitPost(payload: PostPayload) {
     setSaveState({ status: 'saving' });
 
     try {
-      await fetchJson<PostResponse>('/api/posts', {
-        method: 'POST',
-        body: JSON.stringify(payload),
-      });
+      await createPost(payload);
       setSaveState({ status: 'success', message: '게시글을 등록했습니다.' });
       await loadPosts();
     } catch (error) {
@@ -100,7 +89,7 @@ export function PostsPage({ auth }: { auth: AuthState }) {
       </form>
 
       {auth.status === 'authenticated' ? (
-        <PostCreateForm isSaving={saveState.status === 'saving'} onSubmit={createPost} />
+        <PostCreateForm isSaving={saveState.status === 'saving'} onSubmit={submitPost} />
       ) : (
         <div className="result result-muted">
           <strong>글 작성은 로그인 필요</strong>

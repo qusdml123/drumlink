@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 
 import { UserDetails } from '../auth/UserDetails';
 import type { AuthState } from '../auth/types';
-import { fetchJson, formatApiError } from '../../shared/api/client';
+import { formatApiError } from '../../shared/api/client';
 import { ApiRequestError } from '../../shared/types/api';
 import type { SaveState } from '../../shared/types/ui';
+import { AppLink } from '../../shared/router/AppLink';
+import { fetchMyProfile, saveMyProfile } from './api';
 import { ProfileEditor } from './ProfileEditor';
-import type { ProfileLoadState, ProfilePayload, ProfileResponse } from './types';
+import type { ProfileLoadState, ProfilePayload } from './types';
 
 export function ProfilePage({ auth }: { auth: AuthState }) {
   const [profileState, setProfileState] = useState<ProfileLoadState>({ status: 'idle' });
@@ -26,7 +28,7 @@ export function ProfilePage({ auth }: { auth: AuthState }) {
       setSaveState({ status: 'idle' });
 
       try {
-        const response = await fetchJson<ProfileResponse>('/api/profiles/me');
+        const response = await fetchMyProfile();
 
         if (!ignore) {
           if (response.data) {
@@ -64,10 +66,7 @@ export function ProfilePage({ auth }: { auth: AuthState }) {
     setSaveState({ status: 'saving' });
 
     try {
-      const response = await fetchJson<ProfileResponse>('/api/profiles/me', {
-        method: isUpdate ? 'PUT' : 'POST',
-        body: JSON.stringify(payload),
-      });
+      const response = await saveMyProfile(payload, isUpdate);
 
       if (response.data) {
         setProfileState({ status: 'loaded', profile: response.data });
@@ -92,9 +91,9 @@ export function ProfilePage({ auth }: { auth: AuthState }) {
       {auth.status !== 'authenticated' ? (
         <>
           <p className="summary">프로필을 만들려면 먼저 카카오 로그인이 필요합니다.</p>
-          <a className="primary-action" href="/login">
+          <AppLink className="primary-action" href="/login">
             로그인하러 가기
-          </a>
+          </AppLink>
         </>
       ) : (
         <>

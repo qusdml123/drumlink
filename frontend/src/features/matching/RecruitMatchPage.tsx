@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 
 import type { AuthState } from '../auth/types';
-import { fetchJson, formatApiError } from '../../shared/api/client';
+import { formatApiError } from '../../shared/api/client';
 import { ApiRequestError } from '../../shared/types/api';
+import { AppLink } from '../../shared/router/AppLink';
+import { fetchRecruitMatches } from './api';
 import { RecruitMatchResult } from './RecruitMatchResult';
-import type { RecruitMatchResponse, RecruitMatchState } from './types';
+import type { RecruitMatchState } from './types';
 
 export function RecruitMatchPage({
   auth,
@@ -36,21 +38,20 @@ export function RecruitMatchPage({
       return;
     }
 
+    const postId = recruitPostId;
     let ignore = false;
 
     async function loadMatches() {
       setMatchState({ status: 'loading' });
 
       try {
-        const response = await fetchJson<RecruitMatchResponse>(
-          `/api/recruits/${recruitPostId}/matches`,
-        );
+        const response = await fetchRecruitMatches(postId);
 
         if (!ignore) {
           setMatchState({
             status: 'loaded',
             matches: response.data ?? {
-              requestId: `recruit-${recruitPostId}`,
+              requestId: `recruit-${postId}`,
               results: [],
               fallbackUsed: false,
               warnings: [],
@@ -87,9 +88,9 @@ export function RecruitMatchPage({
       </p>
 
       <div className="action-row">
-        <a className="secondary-action" href="/posts">
+        <AppLink className="secondary-action" href="/posts">
           게시글로 돌아가기
-        </a>
+        </AppLink>
       </div>
 
       <RecruitMatchResult matchState={matchState} />

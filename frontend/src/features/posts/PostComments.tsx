@@ -1,10 +1,11 @@
 import { type FormEvent, useEffect, useState } from 'react';
 
 import type { AuthState } from '../auth/types';
-import { fetchJson, formatApiError } from '../../shared/api/client';
+import { formatApiError } from '../../shared/api/client';
 import type { SaveState } from '../../shared/types/ui';
 import { formatDateTime } from '../../shared/utils/date';
-import type { CommentListState, CommentResponse } from './types';
+import { createComment, deleteComment as deleteCommentRequest, fetchComments } from './api';
+import type { CommentListState } from './types';
 
 export function PostComments({ auth, postId }: { auth: AuthState; postId: number }) {
   const [commentState, setCommentState] = useState<CommentListState>({ status: 'loading' });
@@ -18,7 +19,7 @@ export function PostComments({ auth, postId }: { auth: AuthState; postId: number
       setCommentState({ status: 'loading' });
 
       try {
-        const response = await fetchJson<CommentResponse[]>(`/api/posts/${postId}/comments`);
+        const response = await fetchComments(postId);
 
         if (!ignore) {
           setCommentState({ status: 'loaded', comments: response.data ?? [] });
@@ -51,10 +52,7 @@ export function PostComments({ auth, postId }: { auth: AuthState; postId: number
     setSaveState({ status: 'saving' });
 
     try {
-      const response = await fetchJson<CommentResponse>(`/api/posts/${postId}/comments`, {
-        method: 'POST',
-        body: JSON.stringify({ content: trimmedContent }),
-      });
+      const response = await createComment(postId, trimmedContent);
 
       setContent('');
       setSaveState({ status: 'success', message: '댓글을 등록했습니다.' });
@@ -77,7 +75,7 @@ export function PostComments({ auth, postId }: { auth: AuthState; postId: number
     setSaveState({ status: 'saving' });
 
     try {
-      await fetchJson<null>(`/api/comments/${commentId}`, { method: 'DELETE' });
+      await deleteCommentRequest(commentId);
       setSaveState({ status: 'success', message: '댓글을 삭제했습니다.' });
       setCommentState((current) =>
         current.status === 'loaded'

@@ -1,6 +1,6 @@
 import { AuthResult } from '../features/auth/AuthResult';
+import { logout as logoutRequest } from '../features/auth/api';
 import type { AuthState } from '../features/auth/types';
-import { fetchJson } from '../shared/api/client';
 
 export function LoginPage({
   auth,
@@ -13,7 +13,7 @@ export function LoginPage({
   const loginFailed = params.has('error');
 
   async function logout() {
-    await fetchJson<null>('/api/auth/logout', { method: 'POST' });
+    await logoutRequest();
     onAuthChange({ status: 'anonymous' });
   }
 

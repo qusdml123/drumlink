@@ -74,11 +74,14 @@ code {
 }
 
 .nav-link {
+  display: inline-flex;
+  align-items: center;
   border-radius: 8px;
   padding: 9px 12px;
   color: #52616a;
   font-size: 0.94rem;
   font-weight: 700;
+  text-decoration: none;
 }
 
 .nav-link:hover,

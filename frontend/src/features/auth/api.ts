@@ -1,4 +1,4 @@
-import { refreshAuth } from '../../shared/api/client';
+import { fetchJson, refreshAuth } from '../../shared/api/client';
 import type { ApiResponse } from '../../shared/types/api';
 import type { AuthState, AuthUser } from './types';
 
@@ -43,4 +43,8 @@ export async function fetchCurrentUser(): Promise<AuthState> {
       message: error instanceof Error ? error.message : 'Auth check failed',
     };
   }
+}
+
+export async function logout() {
+  return fetchJson<null>('/api/auth/logout', { method: 'POST' });
 }

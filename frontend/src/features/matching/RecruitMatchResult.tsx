@@ -1,4 +1,5 @@
 import { RecruitMatchCard } from './RecruitMatchCard';
+import { AppLink } from '../../shared/router/AppLink';
 import type { RecruitMatchState } from './types';
 
 export function RecruitMatchResult({ matchState }: { matchState: RecruitMatchState }) {
@@ -16,9 +17,9 @@ export function RecruitMatchResult({ matchState }: { matchState: RecruitMatchSta
       <div className="result result-muted vertical">
         <strong>로그인이 필요합니다</strong>
         <span>추천 결과는 카카오 로그인 후 확인할 수 있습니다.</span>
-        <a className="primary-action" href="/login">
+        <AppLink className="primary-action" href="/login">
           로그인하러 가기
-        </a>
+        </AppLink>
       </div>
     );
   }

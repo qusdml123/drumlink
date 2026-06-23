@@ -1,4 +1,5 @@
 import type { AuthState } from '../auth/types';
+import { AppLink } from '../../shared/router/AppLink';
 import { formatDateTime } from '../../shared/utils/date';
 import {
   labelForAvailableDay,
@@ -87,9 +88,9 @@ export function PostList({ auth, postState }: { auth: AuthState; postState: Post
                 </div>
               </dl>
               <div className="post-actions">
-                <a className="secondary-action" href={`/recruits/${post.id}/matches`}>
+                <AppLink className="secondary-action" href={`/recruits/${post.id}/matches`}>
                   추천 드러머 보기
-                </a>
+                </AppLink>
               </div>
             </>
           ) : null}

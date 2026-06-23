@@ -11,38 +11,11 @@ import { ProfilePage } from './features/profile/ProfilePage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { navItems } from './shared/constants/options';
-
-type AppRoute = 'home' | 'login' | 'profile' | 'posts' | 'recruit-matches';
-
-function getRoute(): AppRoute {
-  const pathname = window.location.pathname;
-
-  if (pathname === '/login') {
-    return 'login';
-  }
-
-  if (pathname === '/profile') {
-    return 'profile';
-  }
-
-  if (pathname === '/posts') {
-    return 'posts';
-  }
-
-  if (/^\/recruits\/\d+\/matches$/.test(pathname)) {
-    return 'recruit-matches';
-  }
-
-  return 'home';
-}
-
-function getRecruitPostIdFromRoute() {
-  const match = window.location.pathname.match(/^\/recruits\/(\d+)\/matches$/);
-  return match ? Number(match[1]) : null;
-}
+import { AppLink } from './shared/router/AppLink';
+import { navigateTo, parseRoute } from './shared/router/router';
 
 export default function App() {
-  const [route, setRoute] = useState<AppRoute>(getRoute);
+  const [pathname, setPathname] = useState(window.location.pathname);
   const [health, setHealth] = useState<HealthState>({ status: 'loading' });
   const [auth, setAuth] = useState<AuthState>({ status: 'loading' });
 
@@ -52,14 +25,16 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const onPopState = () => setRoute(getRoute());
+    const onPopState = () => setPathname(window.location.pathname);
     window.addEventListener('popstate', onPopState);
 
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  const route = useMemo(() => parseRoute(pathname), [pathname]);
+
   const page = useMemo(() => {
-    switch (route) {
+    switch (route.name) {
       case 'login':
         return <LoginPage auth={auth} onAuthChange={setAuth} />;
       case 'profile':
@@ -67,33 +42,27 @@ export default function App() {
       case 'posts':
         return <PostsPage auth={auth} />;
       case 'recruit-matches':
-        return <RecruitMatchPage auth={auth} recruitPostId={getRecruitPostIdFromRoute()} />;
+        return <RecruitMatchPage auth={auth} recruitPostId={route.recruitPostId} />;
       default:
         return <HomePage auth={auth} health={health} />;
     }
   }, [auth, health, route]);
 
-  function navigate(href: string) {
-    window.history.pushState(null, '', href);
-    setRoute(getRoute());
-  }
-
   return (
     <div className="app-shell">
       <header className="site-header">
-        <button className="brand" type="button" onClick={() => navigate('/')}>
+        <button className="brand" type="button" onClick={() => navigateTo('/')}>
           DrumLink
         </button>
         <nav className="nav-links" aria-label="주요 메뉴">
           {navItems.map((item) => (
-            <button
-              className={window.location.pathname === item.href ? 'nav-link active' : 'nav-link'}
+            <AppLink
+              className={pathname === item.href ? 'nav-link active' : 'nav-link'}
+              href={item.href}
               key={item.href}
-              type="button"
-              onClick={() => navigate(item.href)}
             >
               {item.label}
-            </button>
+            </AppLink>
           ))}
         </nav>
         <AuthBadge auth={auth} />

@@ -2,6 +2,7 @@ import { AuthResult } from '../features/auth/AuthResult';
 import type { AuthState } from '../features/auth/types';
 import { HealthResult } from '../features/health/HealthResult';
 import type { HealthState } from '../features/health/types';
+import { AppLink } from '../shared/router/AppLink';
 
 export function HomePage({ auth, health }: { auth: AuthState; health: HealthState }) {
   return (
@@ -15,17 +16,17 @@ export function HomePage({ auth, health }: { auth: AuthState; health: HealthStat
         </p>
         <div className="action-row">
           {auth.status === 'authenticated' ? (
-            <a className="primary-action" href="/profile">
+            <AppLink className="primary-action" href="/profile">
               내 프로필 확인
-            </a>
+            </AppLink>
           ) : (
-            <a className="primary-action" href="/login">
+            <AppLink className="primary-action" href="/login">
               카카오 로그인 테스트
-            </a>
+            </AppLink>
           )}
-          <a className="secondary-action" href="/posts">
+          <AppLink className="secondary-action" href="/posts">
             게시글 화면 보기
-          </a>
+          </AppLink>
         </div>
       </div>
 
