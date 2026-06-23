@@ -258,11 +258,20 @@ def merge_llm_result(
             "ai_score": llm_match.ai_score,
             "confidence": llm_match.confidence,
             "summary": llm_match.summary,
-            "reasons": _prefer_llm_text(llm_match.reasons, fallback.reasons),
-            "risks": _prefer_llm_text(llm_match.risks, fallback.risks),
-            "missing_information": _prefer_llm_text(
-                llm_match.missing_information,
+            "reasons": _merge_rule_verified_text(
+                fallback.reasons,
+                llm_match.reasons,
+                fallback,
+            ),
+            "risks": _merge_rule_verified_text(
+                fallback.risks,
+                llm_match.risks,
+                fallback,
+            ),
+            "missing_information": _merge_rule_verified_text(
                 fallback.missing_information,
+                llm_match.missing_information,
+                fallback,
             ),
             "fallback_used": False,
         }
@@ -273,8 +282,42 @@ def _combine_scores(rule_score: int, ai_score: int) -> int:
     return round((rule_score * RULE_SCORE_WEIGHT) + (ai_score * LLM_SCORE_WEIGHT))
 
 
-def _prefer_llm_text(llm_values: List[str], fallback_values: List[str]) -> List[str]:
-    cleaned = [value.strip() for value in llm_values if value and value.strip()]
-    if cleaned:
-        return cleaned
-    return fallback_values
+def _merge_rule_verified_text(
+    fallback_values: List[str],
+    llm_values: List[str],
+    fallback: MatchResult,
+) -> List[str]:
+    merged = [value for value in fallback_values if value and value.strip()]
+    seen = {value.strip() for value in merged}
+
+    for value in llm_values:
+        cleaned = value.strip() if value else ""
+        if not cleaned or cleaned in seen:
+            continue
+        if _contradicts_rule_result(cleaned, fallback):
+            continue
+
+        merged.append(cleaned)
+        seen.add(cleaned)
+
+    return merged
+
+
+def _contradicts_rule_result(text: str, fallback: MatchResult) -> bool:
+    if "일치" not in text and "충족" not in text:
+        return False
+
+    if any("모집 지역은" in risk for risk in fallback.risks) and "지역" in text:
+        return True
+    if any("장르가" in risk for risk in fallback.risks) and "장르" in text:
+        return True
+    if any("합주 가능 여부" in risk for risk in fallback.risks) and (
+        "합주" in text or "요일" in text
+    ):
+        return True
+    if any("필요 경력" in risk and "보다 낮습니다" in risk for risk in fallback.risks) and (
+        "경력" in text
+    ):
+        return True
+
+    return False

@@ -33,8 +33,33 @@ def test_merge_llm_result_combines_rule_and_ai_score():
     assert result.final_score == 80
     assert result.confidence == Confidence.medium
     assert result.summary == "AI 평가 요약입니다."
-    assert result.reasons == ["AI 추천 이유입니다."]
+    assert "지역이 서울로 모집 지역과 일치합니다." in result.reasons
+    assert "AI 추천 이유입니다." in result.reasons
     assert result.risks == ["AI 리스크입니다."]
+    assert result.fallback_used is False
+
+
+def test_merge_llm_result_keeps_rule_based_mismatch_text_as_source_of_truth():
+    recruit_post = recruit()
+    fallback = build_fallback_match_result(
+        recruit_post,
+        candidate(profile_id=1, region="대전", genres=["ROCK"], available_days=["SATURDAY"]),
+    )
+    llm_match = LlmMatchItem(
+        profile_id=1,
+        ai_score=60,
+        confidence=Confidence.medium,
+        summary="AI 평가 요약입니다.",
+        reasons=["지역이 대전으로 모집 지역과 일치합니다."],
+        risks=[],
+        missing_information=[],
+    )
+
+    result = merge_llm_result(fallback, llm_match)
+
+    assert "모집 지역은 서울이고 후보 지역은 대전입니다." in result.risks
+    assert "지역이 대전으로 모집 지역과 일치합니다." not in result.reasons
+    assert result.ai_score == 60
     assert result.fallback_used is False
 
 
