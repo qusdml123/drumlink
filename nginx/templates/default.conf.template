@@ -1,9 +1,9 @@
 upstream drumlink_frontend {
-    server frontend:80;
+    server ${NGINX_FRONTEND_UPSTREAM};
 }
 
 upstream drumlink_backend {
-    server backend:8080;
+    server ${NGINX_BACKEND_UPSTREAM};
 }
 
 server {

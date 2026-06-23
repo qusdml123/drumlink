@@ -2,19 +2,24 @@ services:
   nginx:
     image: nginx:1.27-alpine
     container_name: drumlink-nginx
-    depends_on:
-      - backend
-      - frontend
     ports:
       - "80:80"
+    environment:
+      NGINX_FRONTEND_UPSTREAM: ${NGINX_FRONTEND_UPSTREAM:-host.docker.internal:5173}
+      NGINX_BACKEND_UPSTREAM: ${NGINX_BACKEND_UPSTREAM:-host.docker.internal:8080}
+      NGINX_ENVSUBST_FILTER: "^NGINX_(FRONTEND|BACKEND)_UPSTREAM$"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/templates:/etc/nginx/templates:ro
 
   frontend:
     build:
       context: ./frontend
     container_name: drumlink-frontend
+    profiles:
+      - app
     expose:
       - "80"
 
@@ -22,6 +27,8 @@ services:
     build:
       context: ./backend
     container_name: drumlink-backend
+    profiles:
+      - app
     depends_on:
       postgres:
         condition: service_healthy
@@ -36,6 +43,7 @@ services:
       MATCHING_AI_SERVICE_BASE_URL: http://matching-ai-service:8090
       JAVA_TOOL_OPTIONS: "-Xms256m -Xmx512m"
       SERVER_FORWARD_HEADERS_STRATEGY: framework
+      SPRING_PROFILES_ACTIVE: ${BACKEND_SPRING_PROFILES_ACTIVE:-compose}
     expose:
       - "8080"
 
@@ -45,6 +53,8 @@ services:
     container_name: drumlink-matching-ai-service
     env_file:
       - ./matching-ai-service/.env
+    ports:
+      - "127.0.0.1:8090:8090"
     expose:
       - "8090"
 
@@ -55,6 +65,8 @@ services:
       POSTGRES_DB: drumlink
       POSTGRES_USER: drumlink
       POSTGRES_PASSWORD: drumlink
+    ports:
+      - "127.0.0.1:5432:5432"
     expose:
       - "5432"
     volumes:

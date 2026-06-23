@@ -971,16 +971,17 @@ Tasks:
 Current implementation note:
 
 * Docker Compose runs `nginx`, `frontend`, `backend`, `matching-ai-service`, and `postgres` on one host.
+* A single `docker-compose.yml` is used. By default it starts local development Nginx plus dependencies, and `--profile app` starts containerized `frontend` and `backend`.
 * Only `nginx` is externally published by default.
 * The default Nginx config listens on HTTP `80` so the stack can start without a certificate.
 * `backend`, `matching-ai-service`, `postgres`, and `frontend` communicate through the internal Compose network.
 * Spring Boot calls the AI matching service with `http://matching-ai-service:8090` in Docker Compose.
-* Before real production use, add a domain-based HTTPS server block, open `443:443`, issue/renew Let's Encrypt certificates, and set `JWT_COOKIE_SECURE=true`.
+* Before real production use, add a domain-based HTTPS server block, open `443:443`, issue/renew Let's Encrypt certificates, and run backend with `BACKEND_SPRING_PROFILES_ACTIVE=prod`.
 
 Expected verification:
 
 ```bash
-docker compose up -d --build
+NGINX_FRONTEND_UPSTREAM=frontend:80 NGINX_BACKEND_UPSTREAM=backend:8080 docker compose --profile app up -d --build
 docker compose logs -f
 ```
 
