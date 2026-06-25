@@ -38,8 +38,8 @@ services:
       - .env
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/drumlink
-      SPRING_DATASOURCE_USERNAME: drumlink
-      SPRING_DATASOURCE_PASSWORD: drumlink
+      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME:-drumlink}
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:-drumlink}
       MATCHING_AI_SERVICE_BASE_URL: http://matching-ai-service:8090
       JAVA_TOOL_OPTIONS: "-Xms256m -Xmx512m"
       SERVER_FORWARD_HEADERS_STRATEGY: framework
@@ -65,8 +65,8 @@ services:
     container_name: drumlink-postgres
     environment:
       POSTGRES_DB: drumlink
-      POSTGRES_USER: drumlink
-      POSTGRES_PASSWORD: drumlink
+      POSTGRES_USER: ${SPRING_DATASOURCE_USERNAME:-drumlink}
+      POSTGRES_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:-drumlink}
     ports:
       - "127.0.0.1:5432:5432"
     expose:
